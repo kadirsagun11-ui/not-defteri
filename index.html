@@ -1,0 +1,3218 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NotPaneli Pro — Bulut Senkron & Şifreli</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: {
+              light: '#f4f4ef',
+              cardLight: '#ffffff',
+              dark: '#0d1015',
+              cardDark: '#151a22',
+              panelDark: '#11161d',
+              borderLight: '#e2e2da',
+              borderDark: '#232a36',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- KaTeX CDN (LaTeX Matematik Formülleri) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- html2pdf.js CDN (PDF Rapor Çıktısı) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    /* Mühendislik noktalı ızgara arka planı */
+    .tech-grid-bg {
+      background-color: #f4f4ef;
+      background-image: radial-gradient(#d4d4ca 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .tech-grid-bg {
+      background-color: #0d1015;
+      background-image: radial-gradient(#1f2633 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* İnce kaydırma çubukları */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #2b3444; }
+
+    .katex-display { margin: 0.35em 0 !important; overflow-x: auto; overflow-y: hidden; }
+    .sketch-canvas { touch-action: none; cursor: crosshair; }
+
+    /* Animasyonlar */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slideUp 0.2s ease-out forwards; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+
+    /* Yazdırma (A4 PDF) Stili */
+    @media print {
+      body * { visibility: hidden; }
+      #pdfPrintableArea, #pdfPrintableArea * { visibility: visible; }
+      #pdfPrintableArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-800 dark:text-slate-100 tech-grid-bg antialiased selection:bg-amber-400/30 overflow-x-hidden">
+
+  <!-- ==================== 0. ŞİFRELİ GİRİŞ / KİLİT EKRANI ==================== -->
+  <div id="lockScreen" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md tech-grid-bg">
+    <div id="lockCard" class="w-full max-w-md bg-white dark:bg-[#151a22] rounded-3xl shadow-2xl border border-slate-200 dark:border-[#263042] p-6 sm:p-8 animate-slide-up">
+      <!-- Marka Başlığı -->
+      <div class="text-center space-y-2.5 mb-6">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 flex items-center justify-center shadow-lg">
+          <i data-lucide="shield-check" class="w-7 h-7"></i>
+        </div>
+        <div>
+          <div class="inline-flex items-center gap-1.5">
+            <h1 class="text-xl font-extrabold tracking-tight">NotPaneli Pro</h1>
+            <span class="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30">BULUT</span>
+          </div>
+          <p class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1">Şifreli Teknik & Saha Kontrol Paneli</p>
+        </div>
+      </div>
+
+      <!-- Kilit Bilgi / Hata Mesajı -->
+      <div id="lockInfoBanner" class="hidden mb-4 px-3.5 py-2.5 rounded-xl text-xs font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"></div>
+      <div id="lockErrorBanner" class="hidden mb-4 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 flex items-center gap-2">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+        <span id="lockErrorText"></span>
+      </div>
+
+      <!-- Giriş Formu -->
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label for="lockPasswordInput" class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Erişim Şifresi</label>
+          <div class="relative">
+            <input id="lockPasswordInput" type="password" autocomplete="current-password" placeholder="Şifrenizi girin..." required
+              class="w-full pl-4 pr-11 py-3 rounded-xl text-sm font-mono bg-slate-100 dark:bg-[#0f131a] border border-slate-200 dark:border-[#2a3345] focus:border-amber-500 dark:focus:border-amber-400 outline-none transition" />
+            <button type="button" onclick="toggleLockPasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" title="Şifreyi Göster/Gizle">
+              <i id="lockEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+          <input id="lockRememberCheck" type="checkbox" checked class="w-4 h-4 rounded accent-amber-500 cursor-pointer" />
+          <span class="text-xs text-slate-600 dark:text-slate-300">30 gün beni hatırla</span>
+        </label>
+
+        <button id="lockSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
+          <i data-lucide="unlock" class="w-4 h-4"></i>
+          <span>Kilidi Aç</span>
+        </button>
+
+        <!-- Yalnızca yerel önizleme testinde görünen geri dön butonu -->
+        <button id="lockPreviewCloseBtn" type="button" onclick="closeLocalLockPreview()" class="hidden w-full py-2.5 rounded-xl bg-slate-100 dark:bg-[#1e2532] hover:bg-slate-200 dark:hover:bg-[#273042] text-xs font-semibold transition">
+          Önizleme Kilit Ekranını Kapat
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-200 dark:border-[#232a36] flex items-center justify-between text-[10px] font-mono text-slate-400">
+        <span>Uçtan uca oturum koruması</span>
+        <span id="lockModeLabel">Bulut Modu</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobil Çekmece Karartma -->
+  <div id="mobileOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden" onclick="closeAllDrawers()"></div>
+
+  <!-- ==================== 3 SÜTUNLU ANA DASHBOARD ==================== -->
+  <div id="appShell" class="min-h-screen flex">
+
+    <!-- ==================== 1. SOL KENAR ÇUBUĞU (NAVİGASYON) ==================== -->
+    <aside id="leftSidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 lg:w-64 xl:w-72 bg-white/95 dark:bg-surface-panelDark/95 backdrop-blur-md border-r border-surface-borderLight dark:border-surface-borderDark flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+
+      <!-- Marka & Kapat -->
+      <div class="px-4 py-3.5 border-b border-surface-borderLight dark:border-surface-borderDark flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 flex items-center justify-center shadow-sm">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-extrabold text-sm tracking-tight">NotPaneli</h1>
+              <span class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30">PRO</span>
+            </div>
+            <p class="text-[10px] font-mono text-slate-500 dark:text-slate-400">Teknik & Saha Paneli</p>
+          </div>
+        </div>
+        <button onclick="closeAllDrawers()" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400" aria-label="Menüyü Kapat">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Yeni Not Butonu -->
+      <div class="px-3 pt-3">
+        <button onclick="openEditor()" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold text-xs shadow-sm transition active:scale-[0.98]">
+          <i data-lucide="plus" class="w-4 h-4"></i> Yeni Not Oluştur
+        </button>
+      </div>
+
+      <!-- Kaydırılabilir Navigasyon Alanı -->
+      <div class="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+
+        <!-- Ana Görünümler -->
+        <div>
+          <p class="px-2 mb-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">Görünümler</p>
+          <nav class="space-y-1">
+            <button data-view="today" onclick="setView('today')" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition">
+              <span class="flex items-center gap-2"><i data-lucide="sun" class="w-4 h-4 text-amber-500"></i> Bugünün Akışı</span>
+              <span id="badge-today" class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">0</span>
+            </button>
+            <button data-view="pinned" onclick="setView('pinned')" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition">
+              <span class="flex items-center gap-2"><i data-lucide="pin" class="w-4 h-4 text-rose-500"></i> Sabitlenenler / Acil</span>
+              <span id="badge-pinned" class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">0</span>
+            </button>
+            <button data-view="calendar" onclick="setView('calendar')" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition">
+              <span class="flex items-center gap-2"><i data-lucide="calendar-days" class="w-4 h-4 text-cyan-500"></i> Takvim & Planlayıcı</span>
+              <span id="badge-upcoming" class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">0</span>
+            </button>
+            <button data-view="templates" onclick="setView('templates')" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition">
+              <span class="flex items-center gap-2"><i data-lucide="layout-template" class="w-4 h-4 text-purple-500"></i> Şablonlar Galerisi</span>
+              <span id="badge-templates" class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">4</span>
+            </button>
+            <button data-view="completed" onclick="setView('completed')" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition">
+              <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> Tamamlananlar Arşivi</span>
+              <span id="badge-completed" class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">0</span>
+            </button>
+            <button data-view="all" onclick="setView('all')" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition">
+              <span class="flex items-center gap-2"><i data-lucide="layers" class="w-4 h-4 text-slate-400"></i> Tüm Notlar</span>
+              <span id="badge-all" class="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">0</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Etiket Filtresi -->
+        <div>
+          <div class="flex items-center justify-between px-2 mb-1.5">
+            <p class="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">Etiketler</p>
+            <button id="clearTagFilterBtn" onclick="clearTagFilter()" class="hidden text-[10px] font-semibold text-amber-500 hover:underline">Temizle</button>
+          </div>
+          <div id="tagsList" class="flex flex-wrap gap-1.5 px-1"></div>
+        </div>
+
+        <!-- Senkronizasyon & Mod Kartı -->
+        <div class="rounded-xl p-3 bg-slate-50 dark:bg-[#171d26] border border-surface-borderLight dark:border-surface-borderDark space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div id="sidebarSyncPill" class="flex items-center gap-2 text-[11px] font-semibold min-w-0">
+              <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+              <span class="truncate">Bağlanıyor...</span>
+            </div>
+            <button id="sidebarSyncRefreshBtn" onclick="manualSync()" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-cyan-500 transition" title="Şimdi Senkronla">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <p id="sidebarSyncMeta" class="text-[10px] font-mono text-slate-500 dark:text-slate-400">Durum kontrol ediliyor...</p>
+          <!-- Yerel Modda Kilit Test Butonu -->
+          <button id="testLockBtn" onclick="openLocalLockPreview()" class="hidden w-full py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Kilit Ekranını Test Et
+          </button>
+        </div>
+      </div>
+
+      <!-- Alt Araçlar (Tema, Yedek, Kilitle / Çıkış) -->
+      <div class="p-3 border-t border-surface-borderLight dark:border-surface-borderDark bg-slate-50/70 dark:bg-[#0e1218] space-y-1.5">
+        <button onclick="toggleTheme()" class="w-full flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark hover:border-slate-400 transition">
+          <i id="themeIcon" data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span id="themeLabel">Açık Tema</span>
+        </button>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="exportBackup()" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-medium bg-white dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark hover:border-emerald-500 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-500"></i> Yedek Al
+          </button>
+          <label class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-medium bg-white dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark hover:border-cyan-500 transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-cyan-500"></i> Yedek Yükle
+            <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+          </label>
+        </div>
+        <button id="logoutBtn" onclick="handleLogout()" class="hidden w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Kilitle / Çıkış Yap
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== 2. ORTA ANA ÇALIŞMA ALANI ==================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Üst Kontrol Çubuğu -->
+      <header class="sticky top-0 z-20 bg-white/85 dark:bg-surface-panelDark/85 backdrop-blur-md border-b border-surface-borderLight dark:border-surface-borderDark px-3 sm:px-5 py-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+
+          <!-- Sol: Mobil Menü + Görünüm Başlığı -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="toggleLeftSidebar()" class="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-[#1d232e] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="Sol Menü">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="min-w-0">
+              <h2 id="headerTitle" class="text-sm sm:text-base font-bold tracking-tight truncate">Bugünün Akışı</h2>
+              <p id="headerSubtitle" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate"></p>
+            </div>
+          </div>
+
+          <!-- Sağ: Arama + Öncelik + Bulut Rozeti + Hesap Motoru Toggle -->
+          <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+            <div class="relative flex-1 sm:w-52 md:w-60">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="searchInput" type="text" placeholder="Başlık, etiket, formül ara..." oninput="handleSearch(this.value)"
+                class="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-[#1c222d] border border-transparent focus:border-amber-500 outline-none transition" />
+              <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <select id="priorityFilter" onchange="handlePriorityFilter(this.value)" class="hidden sm:block py-1.5 px-2.5 text-xs font-medium rounded-xl bg-slate-100 dark:bg-[#1c222d] border border-surface-borderLight dark:border-surface-borderDark outline-none">
+              <option value="all">Öncelik: Tümü</option>
+              <option value="high">Yüksek</option>
+              <option value="medium">Orta</option>
+              <option value="low">Düşük</option>
+            </select>
+
+            <!-- Üst Bar Bulut Durumu -->
+            <div id="topbarSyncBadge" onclick="manualSync()" title="Senkronizasyon durumu" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1c222d] border border-surface-borderLight dark:border-surface-borderDark text-[11px] font-semibold cursor-pointer hover:border-cyan-500/40 transition">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span>Yerel</span>
+            </div>
+
+            <!-- Mobil & Masaüstü Hesap Motoru Aç/Kapat -->
+            <button onclick="toggleCalcPanel()" id="calcToggleBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition" title="Hesaplama Motoru">
+              <i data-lucide="calculator" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Hesap</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Hızlı Şablon Çubuğu -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span class="text-[10px] font-mono uppercase text-slate-400 shrink-0 mr-1">Hızlı Şablon:</span>
+          <button onclick="createNoteFromTemplate('tpl_saha')" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#1c222d] hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-400 border border-surface-borderLight dark:border-surface-borderDark transition">
+            <i data-lucide="wrench" class="w-3 h-3 text-amber-500"></i> Saha Raporu
+          </button>
+          <button onclick="createNoteFromTemplate('tpl_toplanti')" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#1c222d] hover:bg-cyan-500/15 hover:text-cyan-600 dark:hover:text-cyan-400 border border-surface-borderLight dark:border-surface-borderDark transition">
+            <i data-lucide="users" class="w-3 h-3 text-cyan-500"></i> Toplantı Notu
+          </button>
+          <button onclick="createNoteFromTemplate('tpl_hesap')" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#1c222d] hover:bg-purple-500/15 hover:text-purple-600 dark:hover:text-purple-400 border border-surface-borderLight dark:border-surface-borderDark transition">
+            <i data-lucide="sigma" class="w-3 h-3 text-purple-500"></i> Teknik Hesap
+          </button>
+          <button onclick="createNoteFromTemplate('tpl_plan')" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#1c222d] hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 border border-surface-borderLight dark:border-surface-borderDark transition">
+            <i data-lucide="list-checks" class="w-3 h-3 text-emerald-500"></i> Günlük Plan
+          </button>
+        </div>
+      </header>
+
+      <!-- Ana İçerik -->
+      <main class="flex-1 p-3.5 sm:p-5 space-y-4">
+
+        <!-- Bulut Uyarı Bantları (Yalnızca cloudMode aktifken gerektiğinde görünür) -->
+        <div id="cloudWarningsContainer" class="space-y-2 hidden">
+          <div id="warnVolumeBanner" class="hidden px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
+            <i data-lucide="hard-drive" class="w-4 h-4 shrink-0 text-amber-500"></i>
+            <span>Railway Volume (<code class="font-mono font-bold">/data</code>) bağlı değil — restart sonrası veriler sıfırlanabilir.</span>
+          </div>
+          <div id="warnPasswordBanner" class="hidden px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-[11px] flex items-center gap-2">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 shrink-0 text-amber-500"></i>
+            <span>Varsayılan şifre aktif — Railway Variables'dan <code class="font-mono font-bold">APP_PASSWORD</code> tanımlayın.</span>
+          </div>
+        </div>
+
+        <!-- Özet KPI Kartları -->
+        <section id="kpiStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white dark:bg-surface-cardDark rounded-2xl p-3 border border-surface-borderLight dark:border-surface-borderDark flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Bugün Aktif</p>
+              <p id="stat-active" class="text-xl font-bold font-mono mt-0.5">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+              <i data-lucide="activity" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-surface-cardDark rounded-2xl p-3 border border-surface-borderLight dark:border-surface-borderDark flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Devreden</p>
+              <p id="stat-rollover" class="text-xl font-bold font-mono mt-0.5 text-amber-500">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+              <i data-lucide="history" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-surface-cardDark rounded-2xl p-3 border border-surface-borderLight dark:border-surface-borderDark flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Alarmlar</p>
+              <p id="stat-alarms" class="text-xl font-bold font-mono mt-0.5 text-rose-500">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
+              <i data-lucide="alarm-clock" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-surface-cardDark rounded-2xl p-3 border border-surface-borderLight dark:border-surface-borderDark flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">Tamamlanan</p>
+              <p id="stat-completed" class="text-xl font-bold font-mono mt-0.5 text-emerald-500">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+              <i data-lucide="check-check" class="w-4 h-4"></i>
+            </div>
+          </div>
+        </section>
+
+        <!-- ÖZEL GÖRÜNÜM 1: TAKVİM & PLANLAYICI -->
+        <section id="calendarViewSection" class="hidden space-y-4">
+          <div class="bg-white dark:bg-surface-cardDark rounded-2xl p-4 sm:p-5 border border-surface-borderLight dark:border-surface-borderDark">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl bg-slate-100 dark:bg-[#1e2532] hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <h3 id="bigCalMonthLabel" class="font-mono font-bold text-sm sm:text-base uppercase tracking-wide min-w-[140px] text-center"></h3>
+                <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl bg-slate-100 dark:bg-[#1e2532] hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="jumpCalendarToToday()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1e2532] hover:bg-slate-200 dark:hover:bg-slate-700 transition">Bugün</button>
+                <button onclick="openEditor(null, state.selectedDate)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Bu Güne Not Ekle
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-7 text-center text-[11px] font-mono text-slate-400 mb-2">
+              <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+            </div>
+            <div id="bigCalendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+            <div class="mt-4 pt-3 border-t border-surface-borderLight dark:border-surface-borderDark flex flex-wrap items-center gap-4 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-500"></span>Planlı / Aktif</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Devreden</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Tamamlanan</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Alarmlı</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <h4 id="selectedCalDateTitle" class="text-sm font-bold font-mono"></h4>
+            <span id="selectedCalCount" class="text-xs font-mono text-slate-500 dark:text-slate-400"></span>
+          </div>
+        </section>
+
+        <!-- ÖZEL GÖRÜNÜM 2: ŞABLONLAR GALERİSİ -->
+        <section id="templatesViewSection" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm">Hazır Teknik & İş Şablonları</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Tek tıkla yeni not başlatın veya kendi özel şablonlarınızı yönetin.</p>
+            </div>
+          </div>
+          <div id="templatesGalleryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </section>
+
+        <!-- NOT KARTLARI ALANI (Bugün, Sabitlenenler, Takvim seçili gün, Arşiv gruplu, Tümü) -->
+        <section id="notesWorkspaceSection">
+          <div id="notesContainer" class="space-y-5"></div>
+
+          <!-- Boş Durum -->
+          <div id="emptyState" class="hidden bg-white/80 dark:bg-surface-cardDark/80 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-semibold text-sm">Bu görünümde henüz not yok</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sol menüden yeni not oluşturabilir veya hızlı şablonları kullanabilirsiniz.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ==================== 3. SAĞ SABİT PANEL: MÜHENDİSLİK HESAPLAMA MOTORU ==================== -->
+    <aside id="calcPanel" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-80 xl:w-[340px] bg-white/95 dark:bg-surface-panelDark/95 backdrop-blur-md border-l border-surface-borderLight dark:border-surface-borderDark flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+
+      <!-- Panel Başlığı -->
+      <div class="px-4 py-3.5 border-b border-surface-borderLight dark:border-surface-borderDark flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center border border-cyan-500/30">
+            <i data-lucide="cpu" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-xs uppercase tracking-wider font-mono">Hesaplama Motoru</h2>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400">Mühendislik Araçları</p>
+          </div>
+        </div>
+        <button onclick="toggleCalcPanel(false)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400" title="Paneli Gizle">
+          <i data-lucide="panel-right-close" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 3 Hesap Sekmesi -->
+      <div class="p-2 border-b border-surface-borderLight dark:border-surface-borderDark grid grid-cols-3 gap-1 bg-slate-50 dark:bg-[#0e1218]">
+        <button onclick="switchCalcTab('units')" data-calctab="units" class="calc-tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition">Birimler</button>
+        <button onclick="switchCalcTab('pipe')" data-calctab="pipe" class="calc-tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition">Boru & Akış</button>
+        <button onclick="switchCalcTab('hydraulic')" data-calctab="hydraulic" class="calc-tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition">Hidrolik</button>
+      </div>
+
+      <!-- Sekme İçerikleri -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+
+        <!-- SEKME 1: BİRİM DÖNÜŞTÜRÜCÜ -->
+        <div id="calcTab-units" class="space-y-3">
+          <div>
+            <label class="text-[10px] font-mono uppercase text-slate-400">Kategori</label>
+            <select id="unitCategory" onchange="onUnitCategoryChange()" class="mt-1 w-full px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none">
+              <option value="pressure">Basınç (bar, psi, MPa, kPa, mSS)</option>
+              <option value="flow">Debi (m³/h, L/min, L/s, GPM)</option>
+              <option value="power">Güç (kW, HP, BTU/h)</option>
+              <option value="length">Uzunluk & Çap (mm, cm, m, inç)</option>
+              <option value="temp">Sıcaklık (°C, °F, K)</option>
+              <option value="force">Kuvvet & Tork (N, kN, kgf, Nm)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2">
+            <div class="col-span-3">
+              <label class="text-[10px] font-mono uppercase text-slate-400">Değer</label>
+              <input id="unitInputVal" type="number" step="any" value="10" oninput="computeUnitConversions()" class="mt-1 w-full px-2.5 py-2 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none focus:border-cyan-500" />
+            </div>
+            <div class="col-span-2">
+              <label class="text-[10px] font-mono uppercase text-slate-400">Birim</label>
+              <select id="unitSourceUnit" onchange="computeUnitConversions()" class="mt-1 w-full px-2 py-2 rounded-xl text-xs font-mono bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none"></select>
+            </div>
+          </div>
+
+          <!-- Canlı Dönüşüm Tablosu -->
+          <div class="rounded-xl border border-surface-borderLight dark:border-surface-borderDark overflow-hidden bg-slate-50 dark:bg-[#161c25]">
+            <div class="px-3 py-1.5 bg-slate-100 dark:bg-[#1e2532] text-[10px] font-mono uppercase text-slate-500 flex justify-between">
+              <span>Hedef Birim</span><span>Eşdeğer Sonuç</span>
+            </div>
+            <div id="unitResultsList" class="divide-y divide-surface-borderLight dark:divide-surface-borderDark text-xs font-mono"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="insertCalcToNote('units')" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Nota Aktar
+            </button>
+            <button onclick="copyCalcResult('units')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-[#1e2532] hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopyala
+            </button>
+          </div>
+        </div>
+
+        <!-- SEKME 2: BORU & AKIŞ -->
+        <div id="calcTab-pipe" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#171d26]">
+            <button onclick="switchPipeSubMode('velocity')" id="pipeSub-velocity" class="py-1.5 rounded-lg text-[11px] font-semibold transition">Hedef Hız → Çap</button>
+            <button onclick="switchPipeSubMode('diameter')" id="pipeSub-diameter" class="py-1.5 rounded-lg text-[11px] font-semibold transition">İç Çap → Kayıp</button>
+          </div>
+
+          <!-- Debi -->
+          <div class="grid grid-cols-5 gap-2">
+            <div class="col-span-3">
+              <label class="text-[10px] font-mono uppercase text-slate-400">Debi (Q)</label>
+              <input id="pipeQ" type="number" step="any" value="45" oninput="computePipeCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none focus:border-cyan-500" />
+            </div>
+            <div class="col-span-2">
+              <label class="text-[10px] font-mono uppercase text-slate-400">Birim</label>
+              <select id="pipeQUnit" onchange="computePipeCalc()" class="mt-1 w-full px-2 py-1.5 rounded-xl text-xs font-mono bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none">
+                <option value="m3h">m³/h</option>
+                <option value="ls">L/s</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Mod A: Hedef Hız -->
+          <div id="pipeInputs-velocity">
+            <label class="text-[10px] font-mono uppercase text-slate-400">Hedef Akış Hızı v (m/s)</label>
+            <input id="pipeTargetV" type="number" step="0.1" value="1.5" oninput="computePipeCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none focus:border-cyan-500" />
+          </div>
+
+          <!-- Mod B: İç Çap -->
+          <div id="pipeInputs-diameter" class="hidden">
+            <label class="text-[10px] font-mono uppercase text-slate-400">Boru İç Çapı D (mm)</label>
+            <input id="pipeInnerD" type="number" step="any" value="90" oninput="computePipeCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none focus:border-cyan-500" />
+          </div>
+
+          <!-- Uzunluk ve Hazen-Williams C (her iki modda da hesaplanır) -->
+          <div class="grid grid-cols-5 gap-2">
+            <div class="col-span-2">
+              <label class="text-[10px] font-mono uppercase text-slate-400">Hat L (m)</label>
+              <input id="pipeLength" type="number" step="any" value="100" oninput="computePipeCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none focus:border-cyan-500" />
+            </div>
+            <div class="col-span-3">
+              <label class="text-[10px] font-mono uppercase text-slate-400">Boru (Hazen-W. C)</label>
+              <select id="pipeC" onchange="computePipeCalc()" class="mt-1 w-full px-2 py-1.5 rounded-xl text-xs font-mono bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none">
+                <option value="150">PE100 (C = 150)</option>
+                <option value="150">PVC (C = 150)</option>
+                <option value="120">Çelik (C = 120)</option>
+                <option value="110">Galvaniz (C = 110)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Boru Sonuç Kutusu -->
+          <div id="pipeResultsBox" class="rounded-xl p-3 bg-slate-50 dark:bg-[#161c25] border border-surface-borderLight dark:border-surface-borderDark space-y-2 text-xs font-mono"></div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="insertCalcToNote('pipe')" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Nota Aktar
+            </button>
+            <button onclick="copyCalcResult('pipe')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-[#1e2532] hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopyala
+            </button>
+          </div>
+        </div>
+
+        <!-- SEKME 3: HİDROLİK (POMPA & SİLİNDİR) -->
+        <div id="calcTab-hydraulic" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#171d26]">
+            <button onclick="switchHydSubMode('pump')" id="hydSub-pump" class="py-1.5 rounded-lg text-[11px] font-semibold transition">Pompa Gücü</button>
+            <button onclick="switchHydSubMode('cylinder')" id="hydSub-cylinder" class="py-1.5 rounded-lg text-[11px] font-semibold transition">Hidrolik Silindir</button>
+          </div>
+
+          <!-- Alt Mod A: Pompa Gücü -->
+          <div id="hydInputs-pump" class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-mono uppercase text-slate-400">Debi Q (m³/h)</label>
+              <input id="pumpQ" type="number" step="any" value="60" oninput="computeHydraulicCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+            </div>
+            <div>
+              <label class="text-[10px] font-mono uppercase text-slate-400">Basma H (mSS)</label>
+              <input id="pumpH" type="number" step="any" value="45" oninput="computeHydraulicCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+            </div>
+            <div>
+              <label class="text-[10px] font-mono uppercase text-slate-400">Yoğunluk ρ (kg/m³)</label>
+              <input id="pumpRho" type="number" step="any" value="1000" oninput="computeHydraulicCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+            </div>
+            <div>
+              <label class="text-[10px] font-mono uppercase text-slate-400">Pompa Verimi (%)</label>
+              <input id="pumpEff" type="number" step="1" value="72" oninput="computeHydraulicCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+            </div>
+            <div class="col-span-2">
+              <label class="text-[10px] font-mono uppercase text-slate-400">Motor Verimi (%)</label>
+              <input id="motorEff" type="number" step="1" value="90" oninput="computeHydraulicCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+            </div>
+          </div>
+
+          <!-- Alt Mod B: Hidrolik Silindir -->
+          <div id="hydInputs-cylinder" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-mono uppercase text-slate-400">Piston D (mm)</label>
+              <input id="cylD" type="number" step="any" value="63" oninput="computeHydraulicCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+            </div>
+            <div>
+              <label class="text-[10px] font-mono uppercase text-slate-400">Mil d (mm)</label>
+              <input id="cyld" type="number" step="any" value="32" oninput="computeHydraulicCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+            </div>
+            <div class="col-span-2">
+              <label class="text-[10px] font-mono uppercase text-slate-400">Çalışma Basıncı P (bar)</label>
+              <input id="cylP" type="number" step="any" value="160" oninput="computeHydraulicCalc()" class="mt-1 w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 dark:bg-[#1a202b] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+            </div>
+          </div>
+
+          <!-- Hidrolik Sonuç Kutusu -->
+          <div id="hydResultsBox" class="rounded-xl p-3 bg-slate-50 dark:bg-[#161c25] border border-surface-borderLight dark:border-surface-borderDark space-y-2 text-xs font-mono"></div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="insertCalcToNote('hydraulic')" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Nota Aktar
+            </button>
+            <button onclick="copyCalcResult('hydraulic')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-[#1e2532] hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopyala
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alt Saat & Sürüm -->
+      <div class="px-4 py-2 border-t border-surface-borderLight dark:border-surface-borderDark text-[10px] font-mono text-slate-400 flex items-center justify-between">
+        <span id="liveClock">00:00:00</span>
+        <span class="text-cyan-500 font-semibold">Cloud Sync v3</span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODÜLER NOT EDİTÖRÜ MODALI ==================== -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto" onclick="if(event.target===this) closeEditor()">
+    <div class="bg-white dark:bg-[#151a22] w-full max-w-4xl rounded-2xl shadow-2xl border border-surface-borderLight dark:border-surface-borderDark flex flex-col max-h-[94vh] animate-slide-up overflow-hidden">
+
+      <!-- Editör Üst Bar -->
+      <div class="px-4 py-3 border-b border-surface-borderLight dark:border-surface-borderDark flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-[#10141b]">
+        <div class="flex items-center gap-1.5">
+          <button id="editorCompleteBtn" onclick="toggleEditorComplete()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span id="editorCompleteLabel">Bitti İşaretle</span>
+          </button>
+          <button id="editorPinBtn" onclick="toggleEditorPin()" class="p-1.5 rounded-xl border transition" title="Sabitle / Pinle">
+            <i data-lucide="pin" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="saveCurrentNoteAsTemplate()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-cyan-500/20 hover:text-cyan-500 border border-surface-borderLight dark:border-surface-borderDark flex items-center gap-1 transition">
+            <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Şablon Kaydet</span>
+          </button>
+          <button onclick="openPdfPreview(editingNote.id)" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-amber-500/20 hover:text-amber-500 border border-surface-borderLight dark:border-surface-borderDark flex items-center gap-1 transition">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">PDF</span>
+          </button>
+          <button onclick="confirmDeleteCurrentNote()" class="p-1.5 rounded-xl border border-rose-500/30 text-rose-500 hover:bg-rose-500/10 transition" title="Notu Sil">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+          <button onclick="closeEditor()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold hover:opacity-90 transition">
+            Kapat
+          </button>
+        </div>
+      </div>
+
+      <!-- Editör Gövde -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <input id="editorTitle" type="text" placeholder="Not Başlığı..." oninput="syncEditorMeta()"
+          class="w-full text-xl sm:text-2xl font-bold bg-transparent border-b border-transparent focus:border-slate-300 dark:focus:border-slate-700 pb-1 outline-none" />
+
+        <!-- Meta Bilgiler -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 dark:bg-[#10141b] p-3.5 rounded-2xl border border-surface-borderLight dark:border-surface-borderDark">
+          <div class="space-y-1">
+            <label class="text-[10px] font-mono uppercase text-slate-400">Hedef Tarih (Bitmezse Ertesi Güne Devreder)</label>
+            <div class="flex items-center gap-1.5">
+              <input id="editorTargetDate" type="date" onchange="syncEditorMeta()" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#1b212d] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+              <button type="button" onclick="setQuickDate(0)" class="px-2 py-1.5 rounded-lg text-[11px] bg-white dark:bg-[#1b212d] border border-surface-borderLight dark:border-surface-borderDark hover:border-amber-500">Bugün</button>
+              <button type="button" onclick="setQuickDate(1)" class="px-2 py-1.5 rounded-lg text-[11px] bg-white dark:bg-[#1b212d] border border-surface-borderLight dark:border-surface-borderDark hover:border-amber-500">Yarın</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] font-mono uppercase text-slate-400">Alarm / Hatırlatıcı</label>
+            <div class="flex items-center gap-1.5">
+              <input id="editorAlarmAt" type="datetime-local" onchange="syncEditorMeta()" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#1b212d] border border-surface-borderLight dark:border-surface-borderDark outline-none" />
+              <button type="button" onclick="setQuickAlarm1Min()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 shrink-0">+1 dk Test</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] font-mono uppercase text-slate-400">Öncelik</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-prio="high" onclick="setEditorPriority('high')" class="prio-btn py-1.5 rounded-lg text-xs font-semibold border transition">Yüksek</button>
+              <button type="button" data-prio="medium" onclick="setEditorPriority('medium')" class="prio-btn py-1.5 rounded-lg text-xs font-semibold border transition">Orta</button>
+              <button type="button" data-prio="low" onclick="setEditorPriority('low')" class="prio-btn py-1.5 rounded-lg text-xs font-semibold border transition">Düşük</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] font-mono uppercase text-slate-400">Etiketler (virgül veya Enter ile)</label>
+            <div class="flex flex-wrap items-center gap-1 p-1.5 rounded-lg bg-white dark:bg-[#1b212d] border border-surface-borderLight dark:border-surface-borderDark min-h-[34px]">
+              <div id="editorTagsContainer" class="flex flex-wrap gap-1"></div>
+              <input id="editorTagInput" type="text" placeholder="saha, hidrolik, bakım..." onkeydown="handleTagInputKey(event)" onblur="commitTagInput(this)" class="flex-1 min-w-[100px] text-xs bg-transparent outline-none px-1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Modüler Blok Ekleme Çubuğu -->
+        <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#151a22]/95 backdrop-blur-sm py-2 border-y border-surface-borderLight dark:border-surface-borderDark flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-mono uppercase text-slate-400 mr-1">Blok Ekle:</span>
+          <button type="button" onclick="addBlock('text')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"><i data-lucide="align-left" class="w-3.5 h-3.5"></i> Metin</button>
+          <button type="button" onclick="addBlock('checklist')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"><i data-lucide="check-square" class="w-3.5 h-3.5 text-emerald-500"></i> Görevler</button>
+          <button type="button" onclick="addBlock('latex')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"><i data-lucide="sigma" class="w-3.5 h-3.5 text-purple-500"></i> LaTeX</button>
+          <button type="button" onclick="addBlock('table')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"><i data-lucide="table" class="w-3.5 h-3.5 text-cyan-500"></i> Mini Tablo</button>
+          <button type="button" onclick="addBlock('calc')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"><i data-lucide="calculator" class="w-3.5 h-3.5 text-amber-500"></i> Canlı Hesap</button>
+          <button type="button" onclick="addBlock('sketch')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"><i data-lucide="pen-tool" class="w-3.5 h-3.5 text-rose-500"></i> Kroki</button>
+          <button type="button" onclick="addBlock('files')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1f2633] hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"><i data-lucide="paperclip" class="w-3.5 h-3.5 text-blue-500"></i> Foto / Belge</button>
+        </div>
+
+        <!-- Bloklar Listesi -->
+        <div id="blocksContainer" class="space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PDF ÖNİZLEME & ÇIKTI MODALI ==================== -->
+  <div id="pdfModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-6" onclick="if(event.target===this) closePdfModal()">
+    <div class="bg-slate-100 dark:bg-[#151a22] w-full max-w-4xl rounded-2xl shadow-2xl border border-surface-borderLight dark:border-surface-borderDark flex flex-col max-h-[92vh] overflow-hidden animate-slide-up">
+      <div class="px-5 py-3.5 bg-white dark:bg-[#10141b] border-b border-surface-borderLight dark:border-surface-borderDark flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-text" class="w-5 h-5 text-amber-500"></i>
+          <h3 class="font-bold text-sm">A4 Mühendislik Raporu — PDF Önizleme</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="downloadPdfFile()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-4 h-4"></i> PDF İndir
+          </button>
+          <button onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white font-semibold text-xs flex items-center gap-1.5 hover:opacity-90 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> Yazdır
+          </button>
+          <button onclick="closePdfModal()" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200/70 dark:bg-[#0a0d12]">
+        <div id="pdfPrintableArea" class="bg-white text-slate-900 mx-auto max-w-[794px] p-8 sm:p-10 rounded-xl shadow-lg space-y-5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ALARM MODALI ==================== -->
+  <div id="alarmModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-[#151a22] w-full max-w-md rounded-2xl shadow-2xl border-2 border-rose-500 p-6 text-center animate-slide-up">
+      <div class="w-16 h-16 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto mb-3 animate-bounce">
+        <i data-lucide="bell-ring" class="w-8 h-8"></i>
+      </div>
+      <p class="text-[11px] font-mono uppercase tracking-wider text-rose-500 font-bold">Hatırlatıcı Alarmı</p>
+      <h3 id="alarmModalTitle" class="text-lg font-bold mt-1"></h3>
+      <p id="alarmModalSummary" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2"></p>
+      <div class="grid grid-cols-2 gap-2 mt-5">
+        <button onclick="openAlarmNote()" class="py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs">Nota Git</button>
+        <button onclick="snoozeAlarm(5)" class="py-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold text-xs">5 dk Ertele</button>
+        <button onclick="snoozeAlarm(15)" class="py-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold text-xs">15 dk Ertele</button>
+        <button onclick="closeAlarmModal()" class="py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 font-semibold text-xs">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ONAY MODALI, LIGHTBOX & TOAST ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/65 p-4" onclick="if(event.target===this) closeConfirmModal(false)">
+    <div class="bg-white dark:bg-[#151a22] w-full max-w-sm rounded-2xl shadow-xl border border-surface-borderLight dark:border-surface-borderDark p-5 animate-slide-up">
+      <h4 id="confirmTitle" class="font-bold text-sm">Onay</h4>
+      <p id="confirmMessage" class="text-xs text-slate-500 dark:text-slate-300 mt-1.5"></p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeConfirmModal(false)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Vazgeç</button>
+        <button onclick="closeConfirmModal(true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 text-white">Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightboxModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/85 p-4" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Önizleme" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl object-contain" onclick="event.stopPropagation()" />
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /* =========================================================================
+       1. SABİTLER, BULUT SENKRON DURUMU VE ÇEKİRDEK STATE
+       ========================================================================= */
+    const NOTES_STORAGE_KEY = 'notpaneli_notes_v1';
+    const TEMPLATES_STORAGE_KEY = 'notpaneli_templates_v1';
+    const LEGACY_NOTES_KEY = 'notpaneli_pro_notes_v1';
+    const THEME_KEY = 'notpaneli_theme_v1';
+
+    const TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const TR_MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const TR_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+    // Her tarayıcı sekmesine özel benzersiz istemci kimliği
+    const myClientId = 'c_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+
+    // Bulut senkronizasyon değişkenleri
+    let cloudMode = false;
+    let syncState = 'local'; // 'synced' | 'syncing' | 'offline' | 'local' | 'error'
+    let serverVersion = 0;
+    let storagePersistent = true;
+    let usingDefaultPassword = false;
+    let pendingOfflineSave = false;
+    let lastSyncTimeStr = '';
+    let isLocalLockPreview = false;
+
+    let sseSource = null;
+    let sseReconnectTimer = null;
+    let saveDebounceTimer = null;
+    let isPulling = false;
+    let lastFocusPullAt = 0;
+
+    // Uygulama verileri
+    let notes = [];
+    let customTemplates = [];
+
+    let state = {
+      view: 'today', // 'today' | 'pinned' | 'calendar' | 'templates' | 'completed' | 'all'
+      selectedDate: getTodayStr(),
+      calendarYear: new Date().getFullYear(),
+      calendarMonth: new Date().getMonth(),
+      selectedTag: null,
+      searchQuery: '',
+      priorityFilter: 'all',
+      calcTab: 'units',
+      pipeSubMode: 'velocity',
+      hydSubMode: 'pump'
+    };
+
+    let editingNote = null;
+    let activeAlarmNoteId = null;
+    let currentPdfNoteId = null;
+    let confirmCallback = null;
+    const sketchStates = {};
+    let lastCalcOutputs = { units: '', pipe: '', hydraulic: '' };
+
+    /* =========================================================================
+       2. TARİH, FORMATLAMA VE GENEL YARDIMCILAR
+       ========================================================================= */
+    function getTodayStr() { return formatDateYYYYMMDD(new Date()); }
+    function formatDateYYYYMMDD(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function addDaysStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return formatDateYYYYMMDD(dt);
+    }
+    function diffDays(d1, d2) {
+      const [y1, m1, day1] = d1.split('-').map(Number);
+      const [y2, m2, day2] = d2.split('-').map(Number);
+      return Math.round((new Date(y2, m2 - 1, day2) - new Date(y1, m1 - 1, day1)) / 86400000);
+    }
+    function formatTRLong(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${d} ${TR_MONTHS[m - 1]} ${y} ${TR_DAYS[dt.getDay()]}`;
+    }
+    function formatTRShort(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return `${d} ${TR_MONTHS_SHORT[m - 1]}`;
+    }
+    function nowTimeHMS() {
+      return new Date().toLocaleTimeString('tr-TR', { hour12: false });
+    }
+    function uid() {
+      return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    }
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtNum(n, dec = 2) {
+      if (!Number.isFinite(n)) return '—';
+      return Number(n.toFixed(dec)).toLocaleString('tr-TR', { maximumFractionDigits: dec });
+    }
+    function normalizePriority(p) {
+      if (p === 'urgent' || p === 'high') return 'high';
+      if (p === 'medium' || p === 'normal') return 'medium';
+      if (p === 'low') return 'low';
+      return 'medium';
+    }
+    function normalizeNotesList(arr) {
+      if (!Array.isArray(arr)) return [];
+      return arr.map(n => ({
+        ...n,
+        priority: normalizePriority(n.priority),
+        tags: Array.isArray(n.tags) ? n.tags : [],
+        blocks: Array.isArray(n.blocks) ? n.blocks : []
+      }));
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const cls = {
+        info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900',
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        error: 'bg-rose-600 text-white'
+      };
+      el.className = `pointer-events-auto px-3.5 py-2 rounded-xl shadow-lg text-xs font-semibold animate-slide-up ${cls[type] || cls.info}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Panoya kopyalandı!', 'success');
+      } catch (e) {
+        showToast('Kopyalama başarısız oldu', 'error');
+      }
+      ta.remove();
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.replace('hidden', 'flex');
+    }
+    function closeConfirmModal(ok) {
+      document.getElementById('confirmModal').classList.replace('flex', 'hidden');
+      if (ok && confirmCallback) confirmCallback();
+      confirmCallback = null;
+    }
+
+    /* =========================================================================
+       3. HAZIR ŞABLONLAR VE VARSAYILAN ÖRNEK VERİLER (SEED)
+       ========================================================================= */
+    const BUILTIN_TEMPLATES = [
+      {
+        id: 'tpl_saha',
+        name: 'Saha Raporu',
+        desc: 'Ekipman bilgi tablosu, arıza kontrol listesi, saha krokisi ve fotoğraf eki bloğu.',
+        icon: 'wrench',
+        color: 'text-amber-500',
+        tags: ['saha', 'bakım'],
+        priority: 'high',
+        blocks: [
+          { type: 'table', rows: [['Ekipman / Hat', 'Kod', 'Bölge', 'Durum'], ['Ana Pompa P-01', 'PM-101', 'B Blok', 'Kontrol Edildi']] },
+          { type: 'checklist', items: [{ text: 'Enerji ve izolasyon güvenliği doğrulandı', done: false }, { text: 'Basınç ve akım değerleri ölçüldü', done: false }, { text: 'Test çalıştırması tamamlandı', done: false }] },
+          { type: 'sketch', bg: 'grid', dataUrl: '' },
+          { type: 'files', files: [] }
+        ]
+      },
+      {
+        id: 'tpl_toplanti',
+        name: 'Toplantı Notu',
+        desc: 'Toplantı özeti, karar/sorumlu tablosu ve takip aksiyonları listesi.',
+        icon: 'users',
+        color: 'text-cyan-500',
+        tags: ['toplantı'],
+        priority: 'medium',
+        blocks: [
+          { type: 'text', content: 'Toplantı Gündemi ve Kısa Özet:' },
+          { type: 'table', rows: [['Alınan Karar', 'Sorumlu', 'Termin'], ['', '', '']] },
+          { type: 'checklist', items: [{ text: 'Toplantı özetini ilgili ekiple paylaş', done: false }] }
+        ]
+      },
+      {
+        id: 'tpl_hesap',
+        name: 'Teknik Hesap',
+        desc: 'Darcy-Weisbach LaTeX formülü, canlı satır içi hesap motoru ve teknik kroki alanı.',
+        icon: 'sigma',
+        color: 'text-purple-500',
+        tags: ['hidrolik', 'hesap'],
+        priority: 'medium',
+        blocks: [
+          { type: 'latex', content: 'h_f = f \\cdot \\frac{L}{D} \\cdot \\frac{v^2}{2g}' },
+          { type: 'calc', content: 'P = 160\nA = 19.63\nF = P * A / 10\nTon = F / 9.81' },
+          { type: 'sketch', bg: 'grid', dataUrl: '' }
+        ]
+      },
+      {
+        id: 'tpl_plan',
+        name: 'Günlük Plan',
+        desc: 'Günlük saha/ofis öncelikleri için görev listesi ve hızlı not bloğu.',
+        icon: 'list-checks',
+        color: 'text-emerald-500',
+        tags: ['plan'],
+        priority: 'medium',
+        blocks: [
+          { type: 'checklist', items: [{ text: 'Sabah saha ekip kontrolü ve görev dağılımı', done: false }, { text: 'Malzeme / yedek parça takibi', done: false }, { text: 'Gün sonu durum değerlendirmesi', done: false }] },
+          { type: 'text', content: 'Gün içi notlar:' }
+        ]
+      }
+    ];
+
+    function generateSampleSketch() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 520; c.height = 190;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 520, 190);
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        for (let x = 0; x <= 520; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 190); ctx.stroke(); }
+        for (let y = 0; y <= 190; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(520, y); ctx.stroke(); }
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(30, 115); ctx.lineTo(175, 115); ctx.lineTo(175, 55); ctx.lineTo(380, 55); ctx.lineTo(380, 115); ctx.lineTo(490, 115); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(100, 115, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px monospace';
+        ctx.fillText('POMPA P-01', 68, 152); ctx.fillText('DN100 PE100 ANA HAT', 215, 44);
+        return c.toDataURL('image/png');
+      } catch (e) { return ''; }
+    }
+
+    function createSeedNotes() {
+      const today = getTodayStr();
+      const yesterday = addDaysStr(today, -1);
+      const plus2 = addDaysStr(today, 2);
+
+      return [
+        {
+          id: uid(),
+          title: 'Ana Sulama Hattı Basınç Düşümü & Vana Grubu Kontrolü',
+          createdDate: yesterday,
+          targetDate: yesterday,
+          completed: false,
+          completedDate: null,
+          priority: 'high',
+          pinned: true,
+          tags: ['saha', 'acil', 'bakım'],
+          alarmAt: '',
+          alarmTriggered: false,
+          blocks: [
+            { id: uid(), type: 'text', content: 'Dün sahada fark edilen basınç düşümünün kaynağı kontrol edilecek. Bitirilmediği için bugünün akışına otomatik devretti.' },
+            { id: uid(), type: 'checklist', items: [
+              { id: uid(), text: 'Giriş disk filtresi fark basıncını ölç', done: true },
+              { id: uid(), text: 'Kelebek vana grubunda kaçak kontrolü yap', done: false },
+              { id: uid(), text: 'Pompa 3-faz amperaj değerlerini kaydet', done: false }
+            ]}
+          ]
+        },
+        {
+          id: uid(),
+          title: 'Hidrolik Silindir Baskı Kuvveti & Hat Hesabı',
+          createdDate: today,
+          targetDate: today,
+          completed: false,
+          completedDate: null,
+          priority: 'medium',
+          pinned: false,
+          tags: ['hidrolik', 'hesap'],
+          alarmAt: '',
+          alarmTriggered: false,
+          blocks: [
+            { id: uid(), type: 'latex', content: 'F = P \\cdot A = P \\cdot \\frac{\\pi D^2}{4}' },
+            { id: uid(), type: 'calc', content: 'P = 160\nA = 19.63\nF = P * A / 10\nTon = F / 9.81' },
+            { id: uid(), type: 'checklist', items: [
+              { id: uid(), text: 'Çalışma basıncını 160 bar olarak doğrula', done: true },
+              { id: uid(), text: 'Bağlantı hortumu çapını kontrol et', done: false }
+            ]},
+            { id: uid(), type: 'sketch', bg: 'grid', dataUrl: generateSampleSketch() }
+          ]
+        },
+        {
+          id: uid(),
+          title: 'Haftalık Bakım Planlama & Malzeme Koordinasyon Toplantısı',
+          createdDate: today,
+          targetDate: plus2,
+          completed: false,
+          completedDate: null,
+          priority: 'low',
+          pinned: false,
+          tags: ['toplantı', 'plan'],
+          alarmAt: `${plus2}T09:30`,
+          alarmTriggered: false,
+          blocks: [
+            { id: uid(), type: 'table', rows: [['Kalem', 'Miktar', 'Durum'], ['PE100 Ø110 Dirsek', '6 adet', 'Stokta'], ['Hidrolik Rekor 1/2"', '12 adet', 'Siparişte']] },
+            { id: uid(), type: 'checklist', items: [
+              { id: uid(), text: 'Güncel hidrolik raporu PDF olarak hazırla', done: false },
+              { id: uid(), text: 'Haftalık bakım takvimini paylaş', done: false }
+            ]}
+          ]
+        }
+      ];
+    }
+
+    /* =========================================================================
+       4. KİMLİK DOĞRULAMA (AUTH), BULUT SENKRON (REST + SSE) VE OFFLINE KUYRUK
+       ========================================================================= */
+    function writeLocalCache() {
+      try {
+        localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+        localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(customTemplates));
+      } catch (e) {
+        showToast('Tarayıcı depolama alanı doldu! Büyük dosya eklerini azaltın.', 'error');
+      }
+    }
+
+    function readLocalCache() {
+      try {
+        const rawNotes = localStorage.getItem(NOTES_STORAGE_KEY) || localStorage.getItem(LEGACY_NOTES_KEY);
+        const rawTpls = localStorage.getItem(TEMPLATES_STORAGE_KEY);
+        return {
+          hasLocalNotes: Boolean(rawNotes),
+          notes: rawNotes ? normalizeNotesList(JSON.parse(rawNotes)) : null,
+          templates: rawTpls ? JSON.parse(rawTpls) : []
+        };
+      } catch (e) {
+        return { hasLocalNotes: false, notes: null, templates: [] };
+      }
+    }
+
+    function showLockScreen(infoMsg = '', previewMode = false) {
+      isLocalLockPreview = previewMode;
+      const screen = document.getElementById('lockScreen');
+      const infoEl = document.getElementById('lockInfoBanner');
+      const errEl = document.getElementById('lockErrorBanner');
+      const prevBtn = document.getElementById('lockPreviewCloseBtn');
+      const modeLbl = document.getElementById('lockModeLabel');
+
+      errEl.classList.add('hidden');
+      if (infoMsg) {
+        infoEl.textContent = infoMsg;
+        infoEl.classList.remove('hidden');
+      } else {
+        infoEl.classList.add('hidden');
+      }
+
+      prevBtn.classList.toggle('hidden', !previewMode);
+      modeLbl.textContent = previewMode ? 'Önizleme Testi' : 'Bulut Sunucu';
+
+      document.getElementById('lockPasswordInput').value = '';
+      screen.classList.remove('hidden');
+      screen.classList.add('flex');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('lockPasswordInput').focus(), 80);
+    }
+
+    function hideLockScreen() {
+      isLocalLockPreview = false;
+      const screen = document.getElementById('lockScreen');
+      screen.classList.add('hidden');
+      screen.classList.remove('flex');
+    }
+
+    function openLocalLockPreview() {
+      showLockScreen('Yerel önizleme modundasınız. Kilit ekranı tasarımını test edebilirsiniz; herhangi bir şifreyle kilidi açabilirsiniz.', true);
+    }
+    function closeLocalLockPreview() {
+      hideLockScreen();
+    }
+
+    function toggleLockPasswordVisibility() {
+      const inp = document.getElementById('lockPasswordInput');
+      const icon = document.getElementById('lockEyeIcon');
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      icon.setAttribute('data-lucide', showing ? 'eye' : 'eye-off');
+      lucide.createIcons();
+    }
+
+    function showLockError(message) {
+      const errEl = document.getElementById('lockErrorBanner');
+      const card = document.getElementById('lockCard');
+      document.getElementById('lockErrorText').textContent = message || 'Giriş başarısız.';
+      errEl.classList.remove('hidden');
+      card.classList.remove('animate-shake');
+      void card.offsetWidth;
+      card.classList.add('animate-shake');
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const password = document.getElementById('lockPasswordInput').value;
+      const remember = document.getElementById('lockRememberCheck').checked;
+      const btn = document.getElementById('lockSubmitBtn');
+
+      // Yerel önizleme test modu
+      if (isLocalLockPreview || !cloudMode) {
+        if (!password.trim()) {
+          showLockError('Lütfen test için bir şifre girin.');
+          return;
+        }
+        hideLockScreen();
+        showToast('Önizleme kilidi açıldı!', 'success');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password, remember })
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) {
+          hideLockScreen();
+          showToast('Giriş başarılı, bulut verileri yükleniyor...', 'success');
+          await initializeCloudSession();
+        } else {
+          showLockError(body.error || (res.status === 429 ? 'Çok fazla deneme. Lütfen biraz bekleyin.' : 'Hatalı şifre!'));
+        }
+      } catch (err) {
+        showLockError('Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    }
+
+    async function handleLogout() {
+      closeSSE();
+      if (cloudMode) {
+        try {
+          await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+        } catch (e) {}
+        showLockScreen('Oturum kilitlendi. Devam etmek için tekrar giriş yapın.', false);
+      } else {
+        openLocalLockPreview();
+      }
+    }
+
+    async function initAppAuthAndData() {
+      // file:// protokolünde doğrudan yerel moda geç
+      if (window.location.protocol === 'file:') {
+        enterLocalMode();
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) throw new Error('status_not_ok');
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) throw new Error('not_json');
+        const data = await res.json();
+        if (!data || typeof data.authenticated !== 'boolean') throw new Error('invalid_payload');
+
+        // Geçerli backend algılandı!
+        cloudMode = true;
+        storagePersistent = data.storagePersistent !== undefined ? Boolean(data.storagePersistent) : true;
+        usingDefaultPassword = Boolean(data.usingDefaultPassword);
+        updateCloudWarningsUI();
+
+        if (!data.authenticated) {
+          // Arka planda temiz render, üstte kilit ekranı
+          renderSyncUI();
+          showLockScreen('', false);
+        } else {
+          await initializeCloudSession();
+        }
+      } catch (e) {
+        // Backend yok veya erişilemiyor -> Yerel Önizleme Modu
+        enterLocalMode();
+      }
+    }
+
+    function enterLocalMode() {
+      cloudMode = false;
+      syncState = 'local';
+      const local = readLocalCache();
+      if (local.hasLocalNotes && local.notes) {
+        notes = local.notes;
+        customTemplates = Array.isArray(local.templates) ? local.templates : [];
+      } else {
+        notes = createSeedNotes();
+        customTemplates = [];
+        writeLocalCache();
+      }
+      updateCloudWarningsUI();
+      renderSyncUI();
+      renderAll();
+    }
+
+    async function initializeCloudSession() {
+      syncState = 'syncing';
+      renderSyncUI();
+      try {
+        const res = await fetch('/api/state', { credentials: 'same-origin', cache: 'no-store' });
+        if (res.status === 401) {
+          showLockScreen('Oturum süresi doldu, tekrar giriş yapın.', false);
+          return;
+        }
+        if (!res.ok) throw new Error('state_fetch_failed');
+        const payload = await res.json();
+
+        if (!payload || payload.data === null || payload.data === undefined) {
+          // Sunucu sıfır: yerel verileri taşı veya seed oluştur
+          const local = readLocalCache();
+          if (local.hasLocalNotes && local.notes && local.notes.length > 0) {
+            notes = local.notes;
+            customTemplates = Array.isArray(local.templates) ? local.templates : [];
+            writeLocalCache();
+            await pushToCloud();
+            showToast('Mevcut yerel notlarınız buluta aktarıldı!', 'success');
+          } else {
+            notes = createSeedNotes();
+            customTemplates = [];
+            writeLocalCache();
+            await pushToCloud();
+          }
+        } else {
+          notes = normalizeNotesList(payload.data.notes || []);
+          customTemplates = Array.isArray(payload.data.templates) ? payload.data.templates : [];
+          serverVersion = Number(payload.version || 0);
+          lastSyncTimeStr = nowTimeHMS();
+          syncState = 'synced';
+          writeLocalCache();
+        }
+
+        renderSyncUI();
+        renderAll();
+        connectSSE();
+      } catch (err) {
+        // Ağ hatasında yerel önbellekten aç
+        const local = readLocalCache();
+        notes = local.notes || createSeedNotes();
+        customTemplates = local.templates || [];
+        syncState = navigator.onLine ? 'error' : 'offline';
+        renderSyncUI();
+        renderAll();
+        showToast('Bulut verisi alınamadı, yerel kopya açıldı.', 'warning');
+      }
+    }
+
+    function connectSSE() {
+      if (!cloudMode) return;
+      closeSSE();
+      if (!navigator.onLine) return;
+
+      try {
+        sseSource = new EventSource('/api/events');
+        sseSource.addEventListener('sync', ev => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.clientId !== myClientId && Number(msg.version) > serverVersion) {
+              pullFromCloud(true);
+            }
+          } catch (e) {}
+        });
+        sseSource.onerror = () => {
+          closeSSE();
+          if (cloudMode && navigator.onLine) {
+            sseReconnectTimer = setTimeout(() => connectSSE(), 4500);
+          }
+        };
+      } catch (e) {}
+    }
+
+    function closeSSE() {
+      if (sseReconnectTimer) { clearTimeout(sseReconnectTimer); sseReconnectTimer = null; }
+      if (sseSource) { try { sseSource.close(); } catch (e) {} sseSource = null; }
+    }
+
+    async function pullFromCloud(showNotification = false) {
+      if (!cloudMode || isPulling || !navigator.onLine) return;
+      if (pendingOfflineSave) {
+        await pushToCloud();
+        return;
+      }
+      isPulling = true;
+      try {
+        const res = await fetch('/api/state', { credentials: 'same-origin', cache: 'no-store' });
+        if (res.status === 401) {
+          closeSSE();
+          showLockScreen('Oturum süresi doldu, tekrar giriş yapın.', false);
+          return;
+        }
+        if (!res.ok) return;
+        const payload = await res.json();
+        const incomingVer = Number(payload?.version || 0);
+
+        if (payload && payload.data && incomingVer > serverVersion) {
+          const openNoteId = editingNote ? editingNote.id : null;
+          notes = normalizeNotesList(payload.data.notes || []);
+          customTemplates = Array.isArray(payload.data.templates) ? payload.data.templates : [];
+          serverVersion = incomingVer;
+          lastSyncTimeStr = nowTimeHMS();
+          syncState = 'synced';
+          writeLocalCache();
+
+          if (openNoteId) {
+            const updated = notes.find(n => n.id === openNoteId);
+            if (updated) {
+              editingNote = updated;
+              // Aktif metin girişini bozmamak için sadece başlık/meta ve blokları güncelle (odaklanan input yoksa)
+              const activeTag = document.activeElement?.tagName;
+              if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+                document.getElementById('editorTitle').value = editingNote.title || '';
+                document.getElementById('editorTargetDate').value = editingNote.targetDate || getTodayStr();
+                document.getElementById('editorAlarmAt').value = editingNote.alarmAt || '';
+                updateEditorMetaUI();
+                renderEditorTags();
+                renderEditorBlocks();
+              }
+            } else {
+              closeEditor();
+            }
+          }
+          renderAll();
+          if (showNotification) showToast('Diğer cihazdan güncellendi', 'info');
+        } else {
+          lastSyncTimeStr = nowTimeHMS();
+          syncState = 'synced';
+        }
+        renderSyncUI();
+      } catch (e) {
+        syncState = navigator.onLine ? 'error' : 'offline';
+        renderSyncUI();
+      } finally {
+        isPulling = false;
+      }
+    }
+
+    function saveAllData(immediate = false) {
+      // 1. Her zaman önce yerel hafızaya yaz
+      writeLocalCache();
+      if (!cloudMode) return;
+
+      // 2. Çevrimdışıysa yerel kuyruğa işaretle
+      if (!navigator.onLine) {
+        pendingOfflineSave = true;
+        syncState = 'offline';
+        renderSyncUI();
+        return;
+      }
+
+      syncState = 'syncing';
+      renderSyncUI();
+      if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+      if (immediate) {
+        pushToCloud();
+      } else {
+        saveDebounceTimer = setTimeout(() => pushToCloud(), 450);
+      }
+    }
+
+    async function pushToCloud() {
+      if (!cloudMode) return;
+      if (!navigator.onLine) {
+        pendingOfflineSave = true;
+        syncState = 'offline';
+        renderSyncUI();
+        return;
+      }
+
+      syncState = 'syncing';
+      renderSyncUI();
+      try {
+        const res = await fetch('/api/state', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            clientId: myClientId,
+            data: { notes, templates: customTemplates }
+          })
+        });
+        if (res.status === 401) {
+          closeSSE();
+          showLockScreen('Oturum süresi doldu, tekrar giriş yapın.', false);
+          return;
+        }
+        if (!res.ok) throw new Error('push_failed');
+        const body = await res.json().catch(() => ({}));
+        if (body.version !== undefined) serverVersion = Number(body.version);
+        pendingOfflineSave = false;
+        syncState = 'synced';
+        lastSyncTimeStr = nowTimeHMS();
+        renderSyncUI();
+      } catch (e) {
+        pendingOfflineSave = true;
+        syncState = navigator.onLine ? 'error' : 'offline';
+        renderSyncUI();
+      }
+    }
+
+    async function manualSync() {
+      if (!cloudMode) {
+        showToast('Yerel Önizleme Modu — veriler tarayıcıda saklanır.', 'info');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast('İnternet bağlantısı yok — çevrimiçi olunca senkronlanacak.', 'warning');
+        return;
+      }
+      if (pendingOfflineSave) {
+        await pushToCloud();
+        showToast('Bekleyen değişiklikler buluta gönderildi!', 'success');
+      } else {
+        await pullFromCloud(false);
+        showToast('Bulut ile senkronize edildi!', 'success');
+      }
+    }
+
+    function updateCloudWarningsUI() {
+      const wrap = document.getElementById('cloudWarningsContainer');
+      const wVol = document.getElementById('warnVolumeBanner');
+      const wPwd = document.getElementById('warnPasswordBanner');
+      if (!cloudMode) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      const showVol = !storagePersistent;
+      const showPwd = usingDefaultPassword;
+      wVol.classList.toggle('hidden', !showVol);
+      wPwd.classList.toggle('hidden', !showPwd);
+      wrap.classList.toggle('hidden', !(showVol || showPwd));
+    }
+
+    function renderSyncUI() {
+      const sidePill = document.getElementById('sidebarSyncPill');
+      const sideMeta = document.getElementById('sidebarSyncMeta');
+      const topBadge = document.getElementById('topbarSyncBadge');
+      const testLockBtn = document.getElementById('testLockBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      testLockBtn.classList.toggle('hidden', cloudMode);
+      logoutBtn.classList.toggle('hidden', !cloudMode);
+
+      let dotHtml = '';
+      let label = '';
+      let shortLabel = '';
+      let meta = '';
+
+      if (!cloudMode || syncState === 'local') {
+        dotHtml = '<span class="w-2 h-2 rounded-full bg-cyan-500 shrink-0"></span>';
+        label = 'Yerel Önizleme Modu';
+        shortLabel = 'Yerel Önizleme';
+        meta = 'Sunucu yok · Tarayıcı depolaması aktif';
+      } else if (syncState === 'synced') {
+        dotHtml = '<span class="relative flex h-2.5 w-2.5 shrink-0"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span></span>';
+        label = 'Bulut Senkron (Canlı)';
+        shortLabel = 'Canlı Senkron';
+        meta = `Son senkron: ${lastSyncTimeStr || nowTimeHMS()} · ${storagePersistent ? 'Volume Aktif' : 'Geçici Disk'}`;
+      } else if (syncState === 'syncing') {
+        dotHtml = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>';
+        label = 'Kaydediliyor...';
+        shortLabel = 'Kaydediliyor...';
+        meta = 'Buluta gönderiliyor...';
+      } else if (syncState === 'offline') {
+        dotHtml = '<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>';
+        label = 'Çevrimdışı (Yerel kuyrukta)';
+        shortLabel = 'Çevrimdışı';
+        meta = pendingOfflineSave ? 'Bağlantı gelince otomatik gönderilecek' : 'İnternet bağlantısı bekleniyor';
+      } else {
+        dotHtml = '<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>';
+        label = 'Senkron Hatası';
+        shortLabel = 'Hata';
+        meta = 'Tekrar denemek için yenile butonuna basın';
+      }
+
+      sidePill.innerHTML = `${dotHtml}<span class="truncate">${label}</span>`;
+      sideMeta.textContent = meta;
+      topBadge.innerHTML = `${dotHtml}<span>${shortLabel}</span>`;
+      topBadge.title = `${label} — ${meta}`;
+    }
+
+    // Pencere odağı, sekme görünürlüğü ve çevrimiçi/çevrimdışı olayları
+    window.addEventListener('online', () => {
+      if (!cloudMode) return;
+      connectSSE();
+      if (pendingOfflineSave) {
+        pushToCloud().then(() => showToast('Bağlantı geri geldi, değişiklikler buluta aktarıldı!', 'success'));
+      } else {
+        pullFromCloud(false);
+      }
+    });
+    window.addEventListener('offline', () => {
+      if (!cloudMode) return;
+      closeSSE();
+      syncState = 'offline';
+      renderSyncUI();
+      showToast('Çevrimdışı mod — değişiklikler yerel kuyruğa kaydediliyor.', 'warning');
+    });
+    window.addEventListener('focus', () => {
+      if (!cloudMode) return;
+      const now = Date.now();
+      if (now - lastFocusPullAt > 2500) {
+        lastFocusPullAt = now;
+        pullFromCloud(false);
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && cloudMode) {
+        pullFromCloud(false);
+        if (!sseSource && navigator.onLine) connectSSE();
+      }
+    });
+
+    /* =========================================================================
+       5. MÜHENDİSLİK HESAPLAMA MOTORU (SAĞ SABİT PANEL)
+       ========================================================================= */
+    const UNIT_DEFS = {
+      pressure: {
+        label: 'Basınç',
+        units: [
+          { id: 'bar', name: 'bar', toBase: v => v, fromBase: v => v },
+          { id: 'psi', name: 'psi', toBase: v => v / 14.5037738, fromBase: v => v * 14.5037738 },
+          { id: 'MPa', name: 'MPa', toBase: v => v * 10, fromBase: v => v / 10 },
+          { id: 'kPa', name: 'kPa', toBase: v => v / 100, fromBase: v => v * 100 },
+          { id: 'mSS', name: 'mSS', toBase: v => v / 10.197162, fromBase: v => v * 10.197162 }
+        ]
+      },
+      flow: {
+        label: 'Debi',
+        units: [
+          { id: 'm3h', name: 'm³/h', toBase: v => v, fromBase: v => v },
+          { id: 'lmin', name: 'L/min', toBase: v => v * 0.06, fromBase: v => v / 0.06 },
+          { id: 'ls', name: 'L/s', toBase: v => v * 3.6, fromBase: v => v / 3.6 },
+          { id: 'gpm', name: 'GPM (US)', toBase: v => v * 0.2271247, fromBase: v => v / 0.2271247 }
+        ]
+      },
+      power: {
+        label: 'Güç',
+        units: [
+          { id: 'kW', name: 'kW', toBase: v => v, fromBase: v => v },
+          { id: 'HP', name: 'HP (BG)', toBase: v => v * 0.74569987, fromBase: v => v / 0.74569987 },
+          { id: 'btuh', name: 'BTU/h', toBase: v => v / 3412.1416, fromBase: v => v * 3412.1416 }
+        ]
+      },
+      length: {
+        label: 'Uzunluk & Çap',
+        units: [
+          { id: 'mm', name: 'mm', toBase: v => v, fromBase: v => v },
+          { id: 'cm', name: 'cm', toBase: v => v * 10, fromBase: v => v / 10 },
+          { id: 'm', name: 'm', toBase: v => v * 1000, fromBase: v => v / 1000 },
+          { id: 'inch', name: 'inç (")', toBase: v => v * 25.4, fromBase: v => v / 25.4 }
+        ]
+      },
+      temp: {
+        label: 'Sıcaklık',
+        units: [
+          { id: 'C', name: '°C', toBase: v => v, fromBase: v => v },
+          { id: 'F', name: '°F', toBase: v => (v - 32) * 5 / 9, fromBase: v => v * 9 / 5 + 32 },
+          { id: 'K', name: 'K', toBase: v => v - 273.15, fromBase: v => v + 273.15 }
+        ]
+      },
+      force: {
+        label: 'Kuvvet & Tork',
+        units: [
+          { id: 'N', name: 'N', toBase: v => v, fromBase: v => v },
+          { id: 'kN', name: 'kN', toBase: v => v * 1000, fromBase: v => v / 1000 },
+          { id: 'kgf', name: 'kgf', toBase: v => v * 9.80665, fromBase: v => v / 9.80665 },
+          { id: 'Nm', name: 'Nm (Tork)', toBase: v => v, fromBase: v => v }
+        ]
+      }
+    };
+
+    const STANDARD_PIPES = [
+      { dn: 'DN20', pe: 'PE100 Ø25 PN16', inner: 20.4 },
+      { dn: 'DN25', pe: 'PE100 Ø32 PN16', inner: 26.0 },
+      { dn: 'DN32', pe: 'PE100 Ø40 PN16', inner: 32.6 },
+      { dn: 'DN40', pe: 'PE100 Ø50 PN16', inner: 40.8 },
+      { dn: 'DN50', pe: 'PE100 Ø63 PN16', inner: 51.4 },
+      { dn: 'DN65', pe: 'PE100 Ø75 PN16', inner: 61.4 },
+      { dn: 'DN80', pe: 'PE100 Ø90 PN16', inner: 73.6 },
+      { dn: 'DN100', pe: 'PE100 Ø110 PN16', inner: 90.0 },
+      { dn: 'DN125', pe: 'PE100 Ø140 PN16', inner: 114.6 },
+      { dn: 'DN150', pe: 'PE100 Ø160 PN16', inner: 130.8 },
+      { dn: 'DN200', pe: 'PE100 Ø225 PN10', inner: 198.2 },
+      { dn: 'DN250', pe: 'PE100 Ø280 PN10', inner: 246.8 },
+      { dn: 'DN300', pe: 'PE100 Ø315 PN10', inner: 277.6 }
+    ];
+
+    function switchCalcTab(tab) {
+      state.calcTab = tab;
+      ['units', 'pipe', 'hydraulic'].forEach(t => {
+        document.getElementById(`calcTab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.calc-tab-btn').forEach(btn => {
+        const active = btn.dataset.calctab === tab;
+        btn.className = `calc-tab-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition ${
+          active ? 'bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+        }`;
+      });
+    }
+
+    function onUnitCategoryChange() {
+      const cat = document.getElementById('unitCategory').value;
+      const sel = document.getElementById('unitSourceUnit');
+      sel.innerHTML = UNIT_DEFS[cat].units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+      computeUnitConversions();
+    }
+
+    function computeUnitConversions() {
+      const cat = document.getElementById('unitCategory').value;
+      const val = parseFloat(document.getElementById('unitInputVal').value);
+      const srcId = document.getElementById('unitSourceUnit').value;
+      const def = UNIT_DEFS[cat];
+      const srcUnit = def.units.find(u => u.id === srcId) || def.units[0];
+      const list = document.getElementById('unitResultsList');
+
+      if (isNaN(val)) {
+        list.innerHTML = '<div class="p-3 text-slate-400 text-center">Geçerli bir sayı girin</div>';
+        lastCalcOutputs.units = '';
+        return;
+      }
+
+      const base = srcUnit.toBase(val);
+      const lines = [`[${def.label} Dönüşümü — ${val} ${srcUnit.name}]`];
+      list.innerHTML = def.units.map(u => {
+        const res = u.fromBase(base);
+        const f = fmtNum(res, Math.abs(res) < 0.01 && res !== 0 ? 5 : 3);
+        lines.push(`• ${f} ${u.name}`);
+        return `<div class="px-3 py-2 flex items-center justify-between ${u.id === srcId ? 'bg-cyan-500/10 font-bold text-cyan-600 dark:text-cyan-400' : ''}">
+          <span class="text-slate-500 dark:text-slate-400">${u.name}</span>
+          <span class="font-semibold">${f}</span>
+        </div>`;
+      }).join('');
+      lastCalcOutputs.units = lines.join('\n');
+    }
+
+    function switchPipeSubMode(mode) {
+      state.pipeSubMode = mode;
+      document.getElementById('pipeInputs-velocity').classList.toggle('hidden', mode !== 'velocity');
+      document.getElementById('pipeInputs-diameter').classList.toggle('hidden', mode !== 'diameter');
+      ['velocity', 'diameter'].forEach(m => {
+        const btn = document.getElementById(`pipeSub-${m}`);
+        btn.className = `py-1.5 rounded-lg text-[11px] font-semibold transition ${
+          m === mode ? 'bg-white dark:bg-[#232b3a] shadow-sm text-cyan-600 dark:text-cyan-400' : 'text-slate-500'
+        }`;
+      });
+      computePipeCalc();
+    }
+
+    function computePipeCalc() {
+      const qVal = parseFloat(document.getElementById('pipeQ').value);
+      const qUnit = document.getElementById('pipeQUnit').value;
+      const L = parseFloat(document.getElementById('pipeLength').value) || 0;
+      const C = parseFloat(document.getElementById('pipeC').value) || 150;
+      const box = document.getElementById('pipeResultsBox');
+
+      if (!qVal || qVal <= 0) {
+        box.innerHTML = '<div class="text-slate-400 text-center">Debi 0\'dan büyük olmalıdır</div>';
+        lastCalcOutputs.pipe = '';
+        return;
+      }
+
+      const qM3s = qUnit === 'm3h' ? qVal / 3600 : qVal / 1000;
+      let calcInnerMm, usedInnerMm, recPipe;
+
+      if (state.pipeSubMode === 'velocity') {
+        const vTarget = parseFloat(document.getElementById('pipeTargetV').value);
+        if (!vTarget || vTarget <= 0) {
+          box.innerHTML = '<div class="text-slate-400 text-center">Hedef hız > 0 olmalıdır</div>';
+          return;
+        }
+        calcInnerMm = Math.sqrt((4 * (qM3s / vTarget)) / Math.PI) * 1000;
+        recPipe = STANDARD_PIPES.find(p => p.inner >= calcInnerMm) || STANDARD_PIPES[STANDARD_PIPES.length - 1];
+        usedInnerMm = recPipe.inner;
+      } else {
+        usedInnerMm = parseFloat(document.getElementById('pipeInnerD').value);
+        if (!usedInnerMm || usedInnerMm <= 0) {
+          box.innerHTML = '<div class="text-slate-400 text-center">İç çap > 0 olmalıdır</div>';
+          return;
+        }
+        calcInnerMm = usedInnerMm;
+        recPipe = STANDARD_PIPES.reduce((prev, curr) => Math.abs(curr.inner - usedInnerMm) < Math.abs(prev.inner - usedInnerMm) ? curr : prev);
+      }
+
+      const dM = usedInnerMm / 1000;
+      const areaM2 = Math.PI * dM * dM / 4;
+      const actualV = qM3s / areaM2;
+      const hf = L > 0 ? (10.67 * L * Math.pow(qM3s, 1.852) / (Math.pow(C, 1.852) * Math.pow(dM, 4.8704))) : 0;
+      const hfBar = hf / 10.197162;
+      const Re = (actualV * dM) / 1.004e-6; // Su @ 20°C
+
+      let statusText = 'İdeal';
+      let statusBadge = '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold">İdeal</span>';
+      if (actualV < 0.8) {
+        statusText = 'Düşük';
+        statusBadge = '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 font-bold">Düşük</span>';
+      } else if (actualV > 2.5) {
+        statusText = 'Yüksek';
+        statusBadge = '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 font-bold">Yüksek</span>';
+      }
+
+      box.innerHTML = `
+        ${state.pipeSubMode === 'velocity' ? `<div class="flex justify-between"><span class="text-slate-400">Gerekli İç Çap:</span><span class="font-bold text-cyan-500">${fmtNum(calcInnerMm, 1)} mm</span></div>` : ''}
+        <div class="pb-2 border-b border-surface-borderLight dark:border-surface-borderDark">
+          <span class="text-[10px] text-slate-400 block">${state.pipeSubMode === 'velocity' ? 'Önerilen Standart Boru:' : 'En Yakın Standart Boru:'}</span>
+          <span class="font-bold text-amber-500">${recPipe.dn} / ${recPipe.pe} (İç ${recPipe.inner} mm)</span>
+        </div>
+        <div class="flex justify-between items-center"><span class="text-slate-400">Gerçek Hız (v):</span><span class="font-bold">${fmtNum(actualV, 2)} m/s ${statusBadge}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Yük Kaybı (H-W):</span><span class="font-bold text-amber-500">${fmtNum(hf, 2)} mSS (${fmtNum(hfBar, 3)} bar)</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Reynolds (Re):</span><span>${Math.round(Re).toLocaleString('tr-TR')}</span></div>
+      `;
+
+      lastCalcOutputs.pipe = `[Boru & Akış Hesabı]\n• Debi: ${qVal} ${qUnit === 'm3h' ? 'm³/h' : 'L/s'} | Hat: ${L} m | C = ${C}\n• ${state.pipeSubMode === 'velocity' ? `Gerekli İç Çap: ${fmtNum(calcInnerMm, 1)} mm → Öneri: ${recPipe.dn} (${recPipe.pe})` : `İç Çap: ${usedInnerMm} mm (En yakın: ${recPipe.dn})`}\n• Gerçek Akış Hızı: ${fmtNum(actualV, 2)} m/s (${statusText})\n• Hazen-Williams Kaybı: ${fmtNum(hf, 2)} mSS (${fmtNum(hfBar, 3)} bar)\n• Reynolds Sayısı (20°C): ${Math.round(Re).toLocaleString('tr-TR')}`;
+    }
+
+    function switchHydSubMode(mode) {
+      state.hydSubMode = mode;
+      document.getElementById('hydInputs-pump').classList.toggle('hidden', mode !== 'pump');
+      document.getElementById('hydInputs-cylinder').classList.toggle('hidden', mode !== 'cylinder');
+      ['pump', 'cylinder'].forEach(m => {
+        const btn = document.getElementById(`hydSub-${m}`);
+        btn.className = `py-1.5 rounded-lg text-[11px] font-semibold transition ${
+          m === mode ? 'bg-white dark:bg-[#232b3a] shadow-sm text-cyan-600 dark:text-cyan-400' : 'text-slate-500'
+        }`;
+      });
+      computeHydraulicCalc();
+    }
+
+    function computeHydraulicCalc() {
+      const box = document.getElementById('hydResultsBox');
+      if (state.hydSubMode === 'pump') {
+        const Q = parseFloat(document.getElementById('pumpQ').value) || 0;
+        const H = parseFloat(document.getElementById('pumpH').value) || 0;
+        const rho = parseFloat(document.getElementById('pumpRho').value) || 1000;
+        const pEff = (parseFloat(document.getElementById('pumpEff').value) || 0) / 100;
+        const mEff = (parseFloat(document.getElementById('motorEff').value) || 0) / 100;
+
+        if (Q <= 0 || H <= 0 || pEff <= 0 || mEff <= 0) {
+          box.innerHTML = '<div class="text-slate-400 text-center">Geçerli değerler girin</div>';
+          lastCalcOutputs.hydraulic = '';
+          return;
+        }
+
+        const pHyd = (rho * 9.81 * (Q / 3600) * H) / 1000; // kW
+        const pShaft = pHyd / pEff; // kW
+        const pElec = pShaft / mEff; // kW
+        // 3-faz 400V, cosφ = 0.85
+        const currentA = (pElec * 1000) / (Math.sqrt(3) * 400 * 0.85);
+
+        box.innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-400">Hidrolik Güç:</span><span>${fmtNum(pHyd, 2)} kW</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Mil Gücü:</span><span class="font-bold text-cyan-500">${fmtNum(pShaft, 2)} kW</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Elektrik Gücü:</span><span class="font-bold text-amber-500">${fmtNum(pElec, 2)} kW</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">3-Faz 400V Akım:</span><span class="font-bold">~${fmtNum(currentA, 1)} A</span></div>
+        `;
+        lastCalcOutputs.hydraulic = `[Pompa Gücü Hesabı]\n• Q = ${Q} m³/h, H = ${H} mSS, ρ = ${rho} kg/m³, η_pompa = ${Math.round(pEff * 100)}%, η_motor = ${Math.round(mEff * 100)}%\n• Hidrolik Güç: ${fmtNum(pHyd, 2)} kW\n• Mil Gücü: ${fmtNum(pShaft, 2)} kW\n• Elektrik Gücü: ${fmtNum(pElec, 2)} kW | 3-Faz 400V Akım (cosφ=0.85): ~${fmtNum(currentA, 1)} A`;
+      } else {
+        const D = parseFloat(document.getElementById('cylD').value) || 0;
+        const d = parseFloat(document.getElementById('cyld').value) || 0;
+        const P = parseFloat(document.getElementById('cylP').value) || 0;
+
+        if (D <= 0 || P <= 0 || d >= D) {
+          box.innerHTML = '<div class="text-slate-400 text-center">D > d ve P > 0 olmalıdır</div>';
+          lastCalcOutputs.hydraulic = '';
+          return;
+        }
+
+        const aPushCm2 = Math.PI * Math.pow(D / 10, 2) / 4;
+        const aPullCm2 = aPushCm2 - Math.PI * Math.pow(d / 10, 2) / 4;
+        const fPushKN = (P * aPushCm2) / 100;
+        const fPullKN = (P * aPullCm2) / 100;
+        const fPushTon = fPushKN / 9.80665;
+        const fPullTon = fPullKN / 9.80665;
+
+        box.innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-400">İtme Alanı:</span><span>${fmtNum(aPushCm2, 2)} cm²</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">İtme Kuvveti:</span><span class="font-bold text-emerald-500">${fmtNum(fPushKN, 2)} kN (${fmtNum(fPushTon, 2)} ton)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Çekme Alanı:</span><span>${fmtNum(aPullCm2, 2)} cm²</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Çekme Kuvveti:</span><span class="font-bold text-amber-500">${fmtNum(fPullKN, 2)} kN (${fmtNum(fPullTon, 2)} ton)</span></div>
+        `;
+        lastCalcOutputs.hydraulic = `[Hidrolik Silindir Hesabı]\n• Piston D = ${D} mm, Mil d = ${d} mm, Basınç P = ${P} bar\n• İtme: ${fmtNum(aPushCm2, 2)} cm² → ${fmtNum(fPushKN, 2)} kN (${fmtNum(fPushTon, 2)} ton)\n• Çekme: ${fmtNum(aPullCm2, 2)} cm² → ${fmtNum(fPullKN, 2)} kN (${fmtNum(fPullTon, 2)} ton)`;
+      }
+    }
+
+    function insertCalcToNote(tab) {
+      const text = lastCalcOutputs[tab];
+      if (!text) { showToast('Aktarılacak geçerli bir hesap sonucu yok.', 'warning'); return; }
+
+      if (editingNote) {
+        editingNote.blocks.push({ id: uid(), type: 'text', content: text });
+        saveAllData(true);
+        renderEditorBlocks();
+        lucide.createIcons();
+        showToast('Hesap sonucu açık nota eklendi!', 'success');
+      } else {
+        const titles = { units: 'Birim Dönüşüm Notu', pipe: 'Boru & Akış Hesabı', hydraulic: 'Hidrolik Hesap Notu' };
+        const newNote = {
+          id: uid(),
+          title: titles[tab] || 'Teknik Hesap Notu',
+          createdDate: getTodayStr(),
+          targetDate: getTodayStr(),
+          completed: false,
+          completedDate: null,
+          priority: 'medium',
+          pinned: false,
+          tags: ['hesap', tab === 'units' ? 'birim' : 'hidrolik'],
+          alarmAt: '',
+          alarmTriggered: false,
+          blocks: [{ id: uid(), type: 'text', content: text }]
+        };
+        notes.unshift(newNote);
+        saveAllData(true);
+        closeAllDrawers();
+        renderAll();
+        openEditor(newNote.id);
+        showToast('Yeni teknik hesap notu oluşturuldu!', 'success');
+      }
+    }
+
+    function copyCalcResult(tab) {
+      if (lastCalcOutputs[tab]) copyTextFallback(lastCalcOutputs[tab]);
+    }
+
+    /* =========================================================================
+       6. CANLI SATIR İÇİ HESAP BLOĞU MOTORU (GÜVENLİ DEĞERLENDİRME)
+       ========================================================================= */
+    function evaluateCalcBlock(code) {
+      const scope = {
+        PI: Math.PI, pi: Math.PI, E: Math.E,
+        sin: Math.sin, cos: Math.cos, tan: Math.tan,
+        sqrt: Math.sqrt, abs: Math.abs, pow: Math.pow,
+        log: Math.log, log10: Math.log10, round: Math.round,
+        min: Math.min, max: Math.max
+      };
+      return (code || '').split('\n').map(raw => {
+        const line = raw.trim();
+        if (!line || line.startsWith('//') || line.startsWith('#')) return { text: '', err: false };
+        try {
+          const m = line.match(/^([a-zA-Z_ğüşıöçĞÜŞİÖÇ][a-zA-Z0-9_ğüşıöçĞÜŞİÖÇ]*)\s*=\s*(.+)$/);
+          const varName = m ? m[1] : null;
+          const expr = (m ? m[2] : line).replace(/\^/g, '**');
+          if (/\b(window|document|eval|Function|fetch|localStorage|sessionStorage|alert|confirm|prompt|this|constructor|prototype|__proto__|globalThis)\b/.test(expr)) {
+            return { text: 'İzinsiz ifade', err: true };
+          }
+          const fn = new Function(...Object.keys(scope), `"use strict"; return (${expr});`);
+          const res = fn(...Object.values(scope));
+          if (typeof res === 'number') {
+            if (!Number.isFinite(res)) return { text: 'Tanımsız', err: true };
+            if (varName) scope[varName] = res;
+            const out = Number.isInteger(res) ? res.toString() : Number(res.toFixed(4)).toString();
+            return { text: varName ? `${varName} = ${out}` : `= ${out}`, err: false };
+          }
+          return { text: String(res), err: false };
+        } catch (e) {
+          return { text: 'Sözdizimi hatası', err: true };
+        }
+      });
+    }
+
+    /* =========================================================================
+       7. GÖRÜNÜMLER, FİLTRELEME, ROLLOVER VE RENDER
+       ========================================================================= */
+    function isRolledOver(note, refDate) {
+      return !note.completed && note.targetDate && note.targetDate < refDate;
+    }
+
+    function applyCommonFilters(list) {
+      let out = list;
+      if (state.priorityFilter !== 'all') {
+        out = out.filter(n => normalizePriority(n.priority) === state.priorityFilter);
+      }
+      if (state.selectedTag) {
+        out = out.filter(n => (n.tags || []).includes(state.selectedTag));
+      }
+      if (state.searchQuery.trim()) {
+        const q = state.searchQuery.trim().toLowerCase();
+        out = out.filter(n => {
+          if ((n.title || '').toLowerCase().includes(q)) return true;
+          if ((n.tags || []).some(t => t.toLowerCase().includes(q))) return true;
+          return (n.blocks || []).some(b =>
+            (b.content && b.content.toLowerCase().includes(q)) ||
+            (b.items && b.items.some(i => (i.text || '').toLowerCase().includes(q))) ||
+            (b.rows && b.rows.some(r => r.some(c => (c || '').toLowerCase().includes(q))))
+          );
+        });
+      }
+      return out;
+    }
+
+    function sortNotes(list) {
+      const order = { high: 0, medium: 1, low: 2 };
+      return [...list].sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        const pa = order[normalizePriority(a.priority)] ?? 1;
+        const pb = order[normalizePriority(b.priority)] ?? 1;
+        if (pa !== pb) return pa - pb;
+        return (b.targetDate || '').localeCompare(a.targetDate || '');
+      });
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderHeaderAndKPI();
+      renderMainWorkspace();
+      lucide.createIcons();
+    }
+
+    function renderSidebar() {
+      const today = getTodayStr();
+      document.getElementById('badge-today').textContent = notes.filter(n => !n.completed && n.targetDate <= today).length;
+      document.getElementById('badge-pinned').textContent = notes.filter(n => !n.completed && (n.pinned || normalizePriority(n.priority) === 'high')).length;
+      document.getElementById('badge-upcoming').textContent = notes.filter(n => !n.completed && n.targetDate > today).length;
+      document.getElementById('badge-templates').textContent = BUILTIN_TEMPLATES.length + customTemplates.length;
+      document.getElementById('badge-completed').textContent = notes.filter(n => n.completed).length;
+      document.getElementById('badge-all').textContent = notes.length;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.view === state.view;
+        btn.className = `nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition ${
+          active
+            ? 'bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+        }`;
+      });
+
+      const tagCounts = {};
+      notes.forEach(n => (n.tags || []).forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; }));
+      const list = document.getElementById('tagsList');
+      list.innerHTML = '';
+      const entries = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) {
+        list.innerHTML = '<span class="text-[11px] text-slate-400 px-1">Henüz etiket yok</span>';
+      } else {
+        entries.forEach(([t, c]) => {
+          const b = document.createElement('button');
+          b.onclick = () => {
+            state.selectedTag = state.selectedTag === t ? null : t;
+            if (state.view === 'templates') state.view = 'all';
+            closeAllDrawers();
+            renderAll();
+          };
+          b.className = `text-[11px] font-mono px-2 py-0.5 rounded-lg border transition ${
+            state.selectedTag === t
+              ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold'
+              : 'bg-slate-50 dark:bg-[#171d26] border-surface-borderLight dark:border-surface-borderDark text-slate-500 dark:text-slate-300 hover:border-amber-500/50'
+          }`;
+          b.innerHTML = `#${esc(t)} <span class="opacity-60">${c}</span>`;
+          list.appendChild(b);
+        });
+      }
+      document.getElementById('clearTagFilterBtn').classList.toggle('hidden', !state.selectedTag);
+    }
+
+    function renderHeaderAndKPI() {
+      const today = getTodayStr();
+      const tEl = document.getElementById('headerTitle');
+      const sEl = document.getElementById('headerSubtitle');
+
+      if (state.view === 'today') {
+        tEl.textContent = `${formatTRLong(today)} — Bugünün Akışı`;
+        sEl.textContent = 'Bugünün notları + bitmediği için önceki günlerden devredenler';
+      } else if (state.view === 'pinned') {
+        tEl.textContent = 'Sabitlenenler / Acil Notlar';
+        sEl.textContent = 'Pinlenmiş ve yüksek öncelikli aktif görevler';
+      } else if (state.view === 'calendar') {
+        tEl.textContent = 'Takvim & Planlayıcı';
+        sEl.textContent = 'İleri tarihli planlar, günlük kayıtlar ve geçmiş günler';
+      } else if (state.view === 'templates') {
+        tEl.textContent = 'Şablonlar Galerisi';
+        sEl.textContent = 'Hazır mühendislik şablonları ve özel kayıtlarınız';
+      } else if (state.view === 'completed') {
+        tEl.textContent = 'Tamamlananlar Arşivi';
+        sEl.textContent = 'Bitti işaretlenerek kendi tamamlanma gününde sabitlenen notlar';
+      } else {
+        tEl.textContent = 'Tüm Notlar';
+        sEl.textContent = `Toplam ${notes.length} kayıt`;
+      }
+
+      document.getElementById('stat-active').textContent = notes.filter(n => !n.completed && n.targetDate <= today).length;
+      document.getElementById('stat-rollover').textContent = notes.filter(n => !n.completed && n.targetDate < today).length;
+      document.getElementById('stat-alarms').textContent = notes.filter(n => !n.completed && n.alarmAt && !n.alarmTriggered).length;
+      document.getElementById('stat-completed').textContent = notes.filter(n => n.completed).length;
+    }
+
+    function renderMainWorkspace() {
+      const calSec = document.getElementById('calendarViewSection');
+      const tplSec = document.getElementById('templatesViewSection');
+      const notesSec = document.getElementById('notesWorkspaceSection');
+      const kpiStrip = document.getElementById('kpiStrip');
+
+      calSec.classList.toggle('hidden', state.view !== 'calendar');
+      tplSec.classList.toggle('hidden', state.view !== 'templates');
+      notesSec.classList.toggle('hidden', state.view === 'templates');
+      kpiStrip.classList.toggle('hidden', state.view === 'templates');
+
+      if (state.view === 'templates') {
+        renderTemplatesGallery();
+        return;
+      }
+      if (state.view === 'calendar') {
+        renderBigCalendar();
+      }
+      renderNotesArea();
+    }
+
+    function renderBigCalendar() {
+      const y = state.calendarYear, m = state.calendarMonth;
+      document.getElementById('bigCalMonthLabel').textContent = `${TR_MONTHS[m]} ${y}`;
+      const grid = document.getElementById('bigCalendarGrid');
+      grid.innerHTML = '';
+
+      let startDow = new Date(y, m, 1).getDay() - 1;
+      if (startDow < 0) startDow = 6;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const today = getTodayStr();
+
+      for (let i = 0; i < startDow; i++) grid.appendChild(document.createElement('div'));
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const hasActive = notes.some(n => !n.completed && n.targetDate === ds && ds >= today);
+        const hasRoll = notes.some(n => !n.completed && n.targetDate === ds && ds < today);
+        const hasDone = notes.some(n => n.completed && (n.completedDate || n.targetDate) === ds);
+        const hasAlarm = notes.some(n => !n.completed && n.alarmAt && n.alarmAt.startsWith(ds));
+        const dayCount = notes.filter(n => n.targetDate === ds || (n.completed && n.completedDate === ds)).length;
+        const isToday = ds === today;
+        const isSel = ds === state.selectedDate;
+
+        const btn = document.createElement('button');
+        btn.onclick = () => { state.selectedDate = ds; renderAll(); };
+        btn.className = `h-12 sm:h-14 rounded-xl p-1.5 flex flex-col items-center justify-between border font-mono text-xs transition ${
+          isSel
+            ? 'bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 border-transparent font-bold shadow-sm'
+            : isToday
+              ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/40 font-bold'
+              : 'bg-slate-50/70 dark:bg-[#1a202b]/60 border-surface-borderLight dark:border-surface-borderDark hover:border-amber-500/50'
+        }`;
+        btn.innerHTML = `
+          <div class="w-full flex items-center justify-between px-0.5">
+            <span>${d}</span>
+            ${dayCount > 0 ? `<span class="text-[9px] opacity-75">${dayCount}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-1 h-2">
+            ${hasActive ? '<span class="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>' : ''}
+            ${hasRoll ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>' : ''}
+            ${hasDone ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>' : ''}
+            ${hasAlarm ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>' : ''}
+          </div>
+        `;
+        grid.appendChild(btn);
+      }
+
+      document.getElementById('selectedCalDateTitle').textContent = `Seçili Gün: ${formatTRLong(state.selectedDate)}`;
+    }
+
+    function renderTemplatesGallery() {
+      const grid = document.getElementById('templatesGalleryGrid');
+      const allTpls = [...BUILTIN_TEMPLATES, ...customTemplates];
+      grid.innerHTML = allTpls.map(t => `
+        <div class="p-4 rounded-2xl border border-surface-borderLight dark:border-surface-borderDark bg-white dark:bg-surface-cardDark flex flex-col justify-between gap-3.5 hover:border-amber-500/50 transition">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1e2532] flex items-center justify-center">
+                  <i data-lucide="${t.icon || 'bookmark'}" class="w-4 h-4 ${t.color || 'text-amber-500'}"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm">${esc(t.name)}</h4>
+                  <span class="text-[10px] font-mono text-slate-400">${t.isCustom ? 'Özel Şablon' : 'Hazır Şablon'} · ${(t.blocks || []).length} blok</span>
+                </div>
+              </div>
+              ${t.isCustom ? `<button onclick="deleteCustomTemplate('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="Şablonu Sil"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2.5 leading-relaxed">${esc(t.desc || 'Kullanıcı tarafından kaydedilmiş özel not şablonu.')}</p>
+            <div class="flex flex-wrap gap-1 mt-2.5">
+              ${(t.tags || []).map(tg => `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#1e2532] text-slate-500 dark:text-slate-400">#${esc(tg)}</span>`).join('')}
+            </div>
+          </div>
+          <button onclick="createNoteFromTemplate('${t.id}')" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold text-xs transition">
+            Bu Şablonla Not Aç
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function buildNoteCardEl(note, refDate) {
+      const prio = normalizePriority(note.priority);
+      const prioCls = {
+        high: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+        medium: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+        low: 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/25'
+      };
+      const prioLbl = { high: 'Yüksek', medium: 'Orta', low: 'Düşük' };
+
+      const rolled = isRolledOver(note, refDate);
+      const daysOver = rolled ? diffDays(note.targetDate, refDate) : 0;
+
+      let previewHtml = '';
+      let txtAdded = false;
+      (note.blocks || []).forEach(b => {
+        if (b.type === 'text' && b.content && !txtAdded) {
+          txtAdded = true;
+          previewHtml += `<p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">${esc(b.content)}</p>`;
+        } else if (b.type === 'checklist' && b.items?.length) {
+          const done = b.items.filter(i => i.done).length;
+          const pct = Math.round((done / b.items.length) * 100);
+          previewHtml += `<div class="bg-slate-50 dark:bg-[#10141b] rounded-xl p-2 border border-surface-borderLight dark:border-surface-borderDark">
+            <div class="flex justify-between text-[10px] font-mono mb-1"><span class="text-slate-400">Görev İlerlemesi</span><span class="text-emerald-500 font-bold">${done}/${b.items.length} (%${pct})</span></div>
+            <div class="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 transition-all" style="width:${pct}%"></div></div>
+          </div>`;
+        } else if (b.type === 'latex' && b.content) {
+          let html = esc(b.content);
+          try { if (window.katex) html = katex.renderToString(b.content, { throwOnError: false }); } catch (e) {}
+          previewHtml += `<div class="px-2.5 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs overflow-x-auto">${html}</div>`;
+        } else if (b.type === 'calc' && b.content) {
+          const resLines = evaluateCalcBlock(b.content).filter(r => r.text && !r.err);
+          const lastRes = resLines[resLines.length - 1];
+          if (lastRes) {
+            previewHtml += `<div class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] font-mono text-amber-700 dark:text-amber-300 flex items-center justify-between"><span>Hesap Sonucu</span><span class="font-bold">${esc(lastRes.text)}</span></div>`;
+          }
+        } else if (b.type === 'sketch' && b.dataUrl) {
+          previewHtml += `<div class="rounded-xl overflow-hidden border border-surface-borderLight dark:border-surface-borderDark bg-white h-20"><img src="${b.dataUrl}" alt="Kroki" class="w-full h-full object-contain" /></div>`;
+        }
+      });
+
+      const card = document.createElement('article');
+      card.className = `bg-white dark:bg-surface-cardDark rounded-2xl border flex flex-col justify-between overflow-hidden transition hover:shadow-md ${
+        note.completed ? 'opacity-80 border-emerald-500/35'
+        : rolled ? 'border-amber-500/55'
+        : note.pinned ? 'border-rose-500/45'
+        : 'border-surface-borderLight dark:border-surface-borderDark'
+      }`;
+
+      card.innerHTML = `
+        <div class="p-4 space-y-2.5 cursor-pointer" onclick="openEditor('${note.id}')">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md border ${prioCls[prio]}">${prioLbl[prio]}</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e2532] text-slate-500 dark:text-slate-400">${formatTRShort(note.targetDate)}</span>
+              ${rolled ? `<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/35">${daysOver} gündür devrediyor</span>` : ''}
+              ${note.alarmAt ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-500 flex items-center gap-1"><i data-lucide="alarm-clock" class="w-3 h-3"></i>${note.alarmAt.slice(5).replace('T', ' ')}</span>` : ''}
+            </div>
+            <button onclick="event.stopPropagation(); toggleNotePin('${note.id}')" class="p-1 rounded-lg transition ${note.pinned ? 'text-rose-500 bg-rose-500/10' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}" title="Sabitle">
+              <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <h3 class="font-bold text-sm leading-snug ${note.completed ? 'line-through text-slate-400' : ''}">${esc(note.title || 'Başlıksız Not')}</h3>
+          <div class="space-y-2">${previewHtml}</div>
+          ${(note.tags || []).length ? `<div class="flex flex-wrap gap-1 pt-0.5">${note.tags.map(t => `<span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-[#1e2532] px-1.5 py-0.5 rounded">#${esc(t)}</span>`).join('')}</div>` : ''}
+        </div>
+        <div class="px-3.5 py-2 bg-slate-50 dark:bg-[#10141b] border-t border-surface-borderLight dark:border-surface-borderDark flex items-center justify-between gap-1.5">
+          <button onclick="toggleNoteComplete('${note.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition ${
+            note.completed ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+          }">
+            <i data-lucide="${note.completed ? 'rotate-ccw' : 'check'}" class="w-3 h-3"></i> ${note.completed ? 'Geri Al' : 'Bitti'}
+          </button>
+          <div class="flex items-center gap-1">
+            <button onclick="openPdfPreview('${note.id}')" class="px-2 py-1 rounded-lg text-[11px] font-medium hover:bg-amber-500/15 hover:text-amber-500 transition">PDF</button>
+            <button onclick="openEditor('${note.id}')" class="px-2 py-1 rounded-lg text-[11px] font-medium hover:bg-cyan-500/15 hover:text-cyan-500 transition">Düzenle</button>
+            <button onclick="deleteNoteById('${note.id}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-500 transition" title="Sil"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `;
+      return card;
+    }
+
+    function renderNotesArea() {
+      const today = getTodayStr();
+      const container = document.getElementById('notesContainer');
+      const emptyEl = document.getElementById('emptyState');
+      container.innerHTML = '';
+
+      let list = [];
+      let refDate = today;
+
+      if (state.view === 'today') {
+        list = notes.filter(n => n.completed ? (n.completedDate || n.targetDate) === today : n.targetDate <= today);
+      } else if (state.view === 'pinned') {
+        list = notes.filter(n => !n.completed && (n.pinned || normalizePriority(n.priority) === 'high'));
+      } else if (state.view === 'calendar') {
+        refDate = state.selectedDate;
+        if (state.selectedDate === today) {
+          list = notes.filter(n => n.completed ? (n.completedDate || n.targetDate) === today : n.targetDate <= today);
+        } else {
+          list = notes.filter(n => n.targetDate === state.selectedDate || (n.completed && n.completedDate === state.selectedDate));
+        }
+      } else if (state.view === 'completed') {
+        list = notes.filter(n => n.completed);
+      } else {
+        list = [...notes];
+      }
+
+      list = sortNotes(applyCommonFilters(list));
+
+      if (state.view === 'calendar') {
+        document.getElementById('selectedCalCount').textContent = `${list.length} kayıt`;
+      }
+
+      emptyEl.classList.toggle('hidden', list.length > 0);
+      if (!list.length) return;
+
+      // Tamamlananlar Arşivi: tamamlanma tarihine göre grupla
+      if (state.view === 'completed') {
+        const groups = {};
+        list.forEach(n => {
+          const dt = n.completedDate || n.targetDate || today;
+          if (!groups[dt]) groups[dt] = [];
+          groups[dt].push(n);
+        });
+        Object.keys(groups).sort((a, b) => b.localeCompare(a)).forEach(dt => {
+          const sec = document.createElement('div');
+          sec.className = 'space-y-2.5';
+          sec.innerHTML = `<div class="flex items-center gap-2">
+            <span class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-lg">${formatTRLong(dt)}</span>
+            <span class="text-[11px] font-mono text-slate-400">${groups[dt].length} tamamlanan not</span>
+          </div>`;
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-3.5';
+          groups[dt].forEach(n => grid.appendChild(buildNoteCardEl(n, dt)));
+          sec.appendChild(grid);
+          container.appendChild(sec);
+        });
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-3.5';
+      list.forEach(n => grid.appendChild(buildNoteCardEl(n, refDate)));
+      container.appendChild(grid);
+    }
+
+    /* =========================================================================
+       8. MODÜLER NOT EDİTÖRÜ VE BLOK YÖNETİMİ
+       ========================================================================= */
+    function openEditor(noteId = null, defaultDate = null) {
+      if (noteId) {
+        editingNote = notes.find(n => n.id === noteId);
+      } else {
+        const targetDt = defaultDate || (state.view === 'calendar' ? state.selectedDate : getTodayStr());
+        const newNote = {
+          id: uid(),
+          title: '',
+          createdDate: getTodayStr(),
+          targetDate: targetDt,
+          completed: false,
+          completedDate: null,
+          priority: 'medium',
+          pinned: false,
+          tags: [],
+          alarmAt: '',
+          alarmTriggered: false,
+          blocks: [{ id: uid(), type: 'text', content: '' }]
+        };
+        notes.unshift(newNote);
+        saveAllData(true);
+        editingNote = newNote;
+        renderAll();
+      }
+      if (!editingNote) return;
+
+      document.getElementById('editorTitle').value = editingNote.title || '';
+      document.getElementById('editorTargetDate').value = editingNote.targetDate || getTodayStr();
+      document.getElementById('editorAlarmAt').value = editingNote.alarmAt || '';
+      updateEditorMetaUI();
+      renderEditorTags();
+      renderEditorBlocks();
+      document.getElementById('editorModal').classList.replace('hidden', 'flex');
+      lucide.createIcons();
+    }
+
+    function closeEditor() {
+      document.getElementById('editorModal').classList.replace('flex', 'hidden');
+      editingNote = null;
+      renderAll();
+    }
+
+    function syncEditorMeta() {
+      if (!editingNote) return;
+      editingNote.title = document.getElementById('editorTitle').value;
+      editingNote.targetDate = document.getElementById('editorTargetDate').value || getTodayStr();
+      const newAlarm = document.getElementById('editorAlarmAt').value;
+      if (newAlarm !== editingNote.alarmAt) {
+        editingNote.alarmAt = newAlarm;
+        editingNote.alarmTriggered = false;
+      }
+      saveAllData(false);
+    }
+
+    function updateEditorMetaUI() {
+      if (!editingNote) return;
+      const pinBtn = document.getElementById('editorPinBtn');
+      pinBtn.className = `p-1.5 rounded-xl border transition ${
+        editingNote.pinned ? 'bg-rose-500/15 border-rose-500/40 text-rose-500' : 'border-surface-borderLight dark:border-surface-borderDark text-slate-400'
+      }`;
+      const compBtn = document.getElementById('editorCompleteBtn');
+      const compLbl = document.getElementById('editorCompleteLabel');
+      if (editingNote.completed) {
+        compBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600';
+        compLbl.textContent = 'Tamamlandı ✓';
+      } else {
+        compBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-surface-borderLight dark:border-surface-borderDark bg-white dark:bg-[#1b212d]';
+        compLbl.textContent = 'Bitti İşaretle';
+      }
+      const curPrio = normalizePriority(editingNote.priority);
+      document.querySelectorAll('.prio-btn').forEach(btn => {
+        const p = btn.dataset.prio;
+        const active = curPrio === p;
+        const map = {
+          high: 'bg-rose-600 text-white border-rose-600',
+          medium: 'bg-amber-500 text-slate-950 border-amber-500',
+          low: 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 border-transparent'
+        };
+        btn.className = `prio-btn py-1.5 rounded-lg text-xs font-semibold border transition ${
+          active ? map[p] : 'bg-white dark:bg-[#1b212d] border-surface-borderLight dark:border-surface-borderDark text-slate-500'
+        }`;
+      });
+    }
+
+    function toggleEditorPin() {
+      editingNote.pinned = !editingNote.pinned;
+      saveAllData(true);
+      updateEditorMetaUI();
+    }
+    function toggleEditorComplete() {
+      editingNote.completed = !editingNote.completed;
+      editingNote.completedDate = editingNote.completed ? getTodayStr() : null;
+      saveAllData(true);
+      updateEditorMetaUI();
+      showToast(editingNote.completed ? 'Not tamamlandı ve bugüne sabitlendi ✓' : 'Not tekrar aktif edildi', editingNote.completed ? 'success' : 'info');
+    }
+    function setEditorPriority(p) {
+      editingNote.priority = p;
+      saveAllData(true);
+      updateEditorMetaUI();
+    }
+    function setQuickDate(offset) {
+      document.getElementById('editorTargetDate').value = addDaysStr(getTodayStr(), offset);
+      syncEditorMeta();
+    }
+    function setQuickAlarm1Min() {
+      const d = new Date(Date.now() + 60000);
+      const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      document.getElementById('editorAlarmAt').value = val;
+      syncEditorMeta();
+      showToast('Test alarmı 1 dakika sonraya kuruldu!', 'info');
+    }
+
+    function renderEditorTags() {
+      const c = document.getElementById('editorTagsContainer');
+      c.innerHTML = (editingNote.tags || []).map((t, i) => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 dark:bg-slate-800">#${esc(t)}
+          <button type="button" onclick="removeEditorTag(${i})" class="hover:text-rose-500">&times;</button>
+        </span>
+      `).join('');
+    }
+    function commitTagInput(inp) {
+      const raw = (inp.value || '').trim();
+      if (!raw || !editingNote) return;
+      raw.split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean).forEach(t => {
+        if (!editingNote.tags.includes(t)) editingNote.tags.push(t);
+      });
+      inp.value = '';
+      saveAllData(false);
+      renderEditorTags();
+    }
+    function handleTagInputKey(e) {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        commitTagInput(e.target);
+      }
+    }
+    function removeEditorTag(i) {
+      editingNote.tags.splice(i, 1);
+      saveAllData(false);
+      renderEditorTags();
+    }
+
+    function addBlock(type) {
+      if (!editingNote) return;
+      const b = { id: uid(), type };
+      if (type === 'text') b.content = '';
+      else if (type === 'checklist') b.items = [{ id: uid(), text: '', done: false }];
+      else if (type === 'latex') b.content = 'h_f = f \\cdot \\frac{L}{D} \\cdot \\frac{v^2}{2g}';
+      else if (type === 'calc') b.content = 'P = 160\nA = 19.63\nF = P * A / 10';
+      else if (type === 'table') b.rows = [['Parametre', 'Değer', 'Birim'], ['', '', '']];
+      else if (type === 'sketch') { b.bg = 'grid'; b.dataUrl = ''; }
+      else if (type === 'files') b.files = [];
+      editingNote.blocks.push(b);
+      saveAllData(true);
+      renderEditorBlocks();
+      lucide.createIcons();
+    }
+
+    function moveBlock(i, dir) {
+      const t = i + dir;
+      if (t < 0 || t >= editingNote.blocks.length) return;
+      [editingNote.blocks[i], editingNote.blocks[t]] = [editingNote.blocks[t], editingNote.blocks[i]];
+      saveAllData(true);
+      renderEditorBlocks();
+      lucide.createIcons();
+    }
+    function deleteBlock(i) {
+      editingNote.blocks.splice(i, 1);
+      saveAllData(true);
+      renderEditorBlocks();
+      lucide.createIcons();
+    }
+
+    const LATEX_CHIPS = [
+      { label: 'Darcy-Weisbach', tex: 'h_f = f \\cdot \\frac{L}{D} \\cdot \\frac{v^2}{2g}' },
+      { label: 'Bernoulli', tex: 'P_1 + \\frac{1}{2}\\rho v_1^2 + \\rho g z_1 = P_2 + \\frac{1}{2}\\rho v_2^2 + \\rho g z_2' },
+      { label: 'Q = A·v', tex: 'Q = A \\cdot v = \\frac{\\pi D^2}{4} \\cdot v' },
+      { label: 'F = P·A', tex: 'F = P \\cdot A' }
+    ];
+
+    function renderEditorBlocks() {
+      const c = document.getElementById('blocksContainer');
+      c.innerHTML = '';
+      const labels = {
+        text: 'Metin Bloğu', checklist: 'Yapılacaklar Listesi', latex: 'LaTeX Formül',
+        calc: 'Canlı Hesap Bloğu', table: 'Mini Tablo', sketch: 'Kroki / Eskiz Alanı', files: 'Fotoğraf & Belge Eki'
+      };
+
+      editingNote.blocks.forEach((b, idx) => {
+        const w = document.createElement('div');
+        w.className = 'rounded-2xl border border-surface-borderLight dark:border-surface-borderDark bg-white dark:bg-[#1a202b] overflow-hidden';
+        w.innerHTML = `<div class="px-3.5 py-2 bg-slate-50 dark:bg-[#10141b] border-b border-surface-borderLight dark:border-surface-borderDark flex items-center justify-between">
+          <span class="text-[10px] font-mono font-semibold uppercase text-slate-400">${labels[b.type] || b.type}</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="moveBlock(${idx},-1)" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400" title="Yukarı Taşı"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="moveBlock(${idx},1)" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400" title="Aşağı Taşı"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="deleteBlock(${idx})" class="p-1 rounded hover:bg-rose-500/15 text-rose-500" title="Bloğu Sil"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>`;
+
+        const body = document.createElement('div');
+        body.className = 'p-3.5';
+
+        if (b.type === 'text') {
+          const ta = document.createElement('textarea');
+          ta.rows = 3; ta.value = b.content || ''; ta.placeholder = 'Notlarınızı, gözlemlerinizi veya başlıkları yazın...';
+          ta.className = 'w-full text-sm bg-transparent outline-none resize-y leading-relaxed';
+          ta.oninput = e => { b.content = e.target.value; saveAllData(false); };
+          body.appendChild(ta);
+        } else if (b.type === 'checklist') {
+          const done = b.items.filter(i => i.done).length;
+          const pct = b.items.length ? Math.round((done / b.items.length) * 100) : 0;
+          body.innerHTML = `<div class="flex items-center gap-2 mb-2.5">
+            <div class="flex-1 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 transition-all" style="width:${pct}%"></div></div>
+            <span class="text-xs font-mono text-emerald-500 font-bold">${done}/${b.items.length} (%${pct})</span>
+          </div>`;
+          b.items.forEach((item, ii) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2 mb-1.5';
+            row.innerHTML = `<input type="checkbox" ${item.done ? 'checked' : ''} class="w-4 h-4 rounded accent-emerald-500 cursor-pointer" />
+              <input type="text" value="${esc(item.text)}" placeholder="Görev maddesi..." class="flex-1 text-sm bg-transparent border-b border-transparent focus:border-slate-500 outline-none ${item.done ? 'line-through text-slate-400' : ''}" />
+              <button type="button" class="text-slate-400 hover:text-rose-500 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>`;
+            row.querySelector('input[type="checkbox"]').onchange = e => { item.done = e.target.checked; saveAllData(true); renderEditorBlocks(); lucide.createIcons(); };
+            row.querySelector('input[type="text"]').oninput = e => { item.text = e.target.value; saveAllData(false); };
+            row.querySelector('button').onclick = () => { b.items.splice(ii, 1); saveAllData(true); renderEditorBlocks(); lucide.createIcons(); };
+            body.appendChild(row);
+          });
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button'; addBtn.className = 'mt-1 text-xs font-bold text-emerald-500 hover:underline';
+          addBtn.textContent = '+ Yeni Görev Ekle';
+          addBtn.onclick = () => { b.items.push({ id: uid(), text: '', done: false }); saveAllData(true); renderEditorBlocks(); lucide.createIcons(); };
+          body.appendChild(addBtn);
+        } else if (b.type === 'latex') {
+          const bar = document.createElement('div');
+          bar.className = 'flex flex-wrap gap-1.5 mb-2';
+          const ta = document.createElement('textarea');
+          ta.rows = 2; ta.value = b.content || '';
+          ta.className = 'w-full font-mono text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-[#10141b] border border-surface-borderLight dark:border-surface-borderDark outline-none';
+          const prev = document.createElement('div');
+          prev.className = 'mt-2 p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-center overflow-x-auto min-h-[48px]';
+          const renderLx = () => {
+            try {
+              if (window.katex) katex.render(b.content || '', prev, { throwOnError: false, displayMode: true });
+              else prev.textContent = b.content;
+            } catch (e) { prev.textContent = b.content; }
+          };
+          LATEX_CHIPS.forEach(ch => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-2 py-1 rounded-lg text-[11px] font-mono bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20 hover:bg-purple-500/20 transition';
+            btn.textContent = ch.label;
+            btn.onclick = () => { b.content = ch.tex; ta.value = b.content; saveAllData(false); renderLx(); };
+            bar.appendChild(btn);
+          });
+          ta.oninput = e => { b.content = e.target.value; saveAllData(false); renderLx(); };
+          body.append(bar, ta, prev);
+          renderLx();
+        } else if (b.type === 'calc') {
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
+          const ta = document.createElement('textarea');
+          ta.rows = 5; ta.value = b.content || '';
+          ta.placeholder = 'P = 160\nA = 19.63\nF = P * A / 10';
+          ta.className = 'w-full font-mono text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-[#10141b] border border-surface-borderLight dark:border-surface-borderDark outline-none leading-6';
+          const out = document.createElement('div');
+          out.className = 'font-mono text-xs p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 leading-6 overflow-x-auto';
+          const upd = () => {
+            out.innerHTML = evaluateCalcBlock(b.content).map(r => `<div class="min-h-[24px] ${r.err ? 'text-rose-500' : 'text-amber-700 dark:text-amber-300 font-bold'}">${esc(r.text)}</div>`).join('');
+          };
+          ta.oninput = e => { b.content = e.target.value; saveAllData(false); upd(); };
+          upd();
+          grid.append(ta, out);
+          body.appendChild(grid);
+        } else if (b.type === 'table') {
+          const ctrl = document.createElement('div');
+          ctrl.className = 'flex flex-wrap gap-1.5 mb-2';
+          ctrl.innerHTML = `<button type="button" class="ar px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#232b3a]">+ Satır</button>
+            <button type="button" class="dr px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#232b3a] text-rose-500">- Satır</button>
+            <button type="button" class="ac px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#232b3a]">+ Sütun</button>
+            <button type="button" class="dc px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#232b3a] text-rose-500">- Sütun</button>`;
+          ctrl.querySelector('.ar').onclick = () => { b.rows.push(new Array(b.rows[0].length).fill('')); saveAllData(true); renderEditorBlocks(); lucide.createIcons(); };
+          ctrl.querySelector('.dr').onclick = () => { if (b.rows.length > 1) { b.rows.pop(); saveAllData(true); renderEditorBlocks(); lucide.createIcons(); } };
+          ctrl.querySelector('.ac').onclick = () => { b.rows.forEach(r => r.push('')); saveAllData(true); renderEditorBlocks(); lucide.createIcons(); };
+          ctrl.querySelector('.dc').onclick = () => { if (b.rows[0].length > 1) { b.rows.forEach(r => r.pop()); saveAllData(true); renderEditorBlocks(); lucide.createIcons(); } };
+          body.appendChild(ctrl);
+
+          const wrap = document.createElement('div');
+          wrap.className = 'overflow-x-auto rounded-xl border border-surface-borderLight dark:border-surface-borderDark';
+          const tbl = document.createElement('table');
+          tbl.className = 'w-full text-xs font-mono border-collapse';
+          b.rows.forEach((row, ri) => {
+            const tr = document.createElement('tr');
+            tr.className = ri === 0 ? 'bg-slate-100 dark:bg-[#232b3a] font-bold' : 'border-t border-surface-borderLight dark:border-surface-borderDark';
+            row.forEach((cell, ci) => {
+              const td = document.createElement(ri === 0 ? 'th' : 'td');
+              td.className = 'border-r last:border-r-0 border-surface-borderLight dark:border-surface-borderDark p-0';
+              const inp = document.createElement('input');
+              inp.value = cell;
+              inp.className = 'w-full px-2.5 py-1.5 bg-transparent outline-none min-w-[80px]';
+              inp.oninput = e => { b.rows[ri][ci] = e.target.value; saveAllData(false); };
+              td.appendChild(inp);
+              tr.appendChild(td);
+            });
+            tbl.appendChild(tr);
+          });
+          wrap.appendChild(tbl);
+          body.appendChild(wrap);
+        } else if (b.type === 'sketch') {
+          renderSketchBlock(b, body);
+        } else if (b.type === 'files') {
+          renderFilesBlock(b, body);
+        }
+
+        w.appendChild(body);
+        c.appendChild(w);
+      });
+    }
+
+    function renderSketchBlock(block, container) {
+      if (!sketchStates[block.id]) sketchStates[block.id] = { tool: 'pen', color: '#0f172a', width: 2.5, bg: block.bg || 'grid' };
+      const st = sketchStates[block.id];
+
+      const bar = document.createElement('div');
+      bar.className = 'flex flex-wrap items-center justify-between gap-2 mb-2';
+      bar.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" class="pen-btn px-2 py-1 rounded-lg text-[11px] font-semibold ${st.tool==='pen'?'bg-amber-500 text-slate-950':'bg-slate-100 dark:bg-[#232b3a]'}">Kalem</button>
+        <button type="button" class="ers-btn px-2 py-1 rounded-lg text-[11px] font-semibold ${st.tool==='eraser'?'bg-amber-500 text-slate-950':'bg-slate-100 dark:bg-[#232b3a]'}">Silgi</button>
+        ${['#0f172a','#dc2626','#0284c7','#16a34a','#d97706'].map(col => `<button type="button" data-c="${col}" class="c-btn w-5 h-5 rounded-full border-2 ${st.color===col?'border-amber-400 scale-110':'border-white/70'}" style="background:${col}"></button>`).join('')}
+        <input type="range" min="1" max="10" step="0.5" value="${st.width}" class="w-sel w-16 accent-amber-500" title="Çizgi Kalınlığı" />
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" class="grid-btn px-2 py-1 rounded-lg text-[11px] bg-slate-100 dark:bg-[#232b3a]">${st.bg==='grid'?'Izgara: Açık':'Izgara: Kapalı'}</button>
+        <button type="button" class="clr-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 text-rose-500">Temizle</button>
+      </div>`;
+      container.appendChild(bar);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 760; canvas.height = 280;
+      canvas.className = 'sketch-canvas w-full h-[220px] sm:h-[260px] rounded-xl border border-surface-borderLight dark:border-surface-borderDark bg-white block';
+      container.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+
+      const drawBg = () => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (st.bg === 'grid') {
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          for (let x = 0; x <= canvas.width; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+          for (let y = 0; y <= canvas.height; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+        }
+      };
+
+      if (block.dataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = block.dataUrl;
+      } else {
+        drawBg();
+      }
+
+      let drawing = false;
+      const getPos = e => {
+        const r = canvas.getBoundingClientRect();
+        const pt = e.touches && e.touches.length ? e.touches[0] : e;
+        return { x: (pt.clientX - r.left) * (canvas.width / r.width), y: (pt.clientY - r.top) * (canvas.height / r.height) };
+      };
+      const start = e => {
+        e.preventDefault();
+        drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = st.tool === 'eraser' ? '#ffffff' : st.color;
+        ctx.lineWidth = st.tool === 'eraser' ? st.width * 4.5 : st.width;
+      };
+      const move = e => {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const end = () => {
+        if (!drawing) return;
+        drawing = false;
+        block.dataUrl = canvas.toDataURL('image/png');
+        saveAllData(false);
+      };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      canvas.addEventListener('mouseup', end);
+      canvas.addEventListener('mouseleave', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end, { passive: false });
+
+      bar.querySelector('.pen-btn').onclick = () => { st.tool = 'pen'; renderEditorBlocks(); lucide.createIcons(); };
+      bar.querySelector('.ers-btn').onclick = () => { st.tool = 'eraser'; renderEditorBlocks(); lucide.createIcons(); };
+      bar.querySelectorAll('.c-btn').forEach(b => b.onclick = () => { st.color = b.dataset.c; st.tool = 'pen'; renderEditorBlocks(); lucide.createIcons(); });
+      bar.querySelector('.w-sel').oninput = e => st.width = Number(e.target.value);
+      bar.querySelector('.grid-btn').onclick = () => {
+        st.bg = st.bg === 'grid' ? 'plain' : 'grid';
+        block.bg = st.bg;
+        drawBg();
+        block.dataUrl = canvas.toDataURL('image/png');
+        saveAllData(false);
+        renderEditorBlocks();
+        lucide.createIcons();
+      };
+      bar.querySelector('.clr-btn').onclick = () => {
+        drawBg();
+        block.dataUrl = canvas.toDataURL('image/png');
+        saveAllData(true);
+      };
+    }
+
+    function renderFilesBlock(block, container) {
+      const lbl = document.createElement('label');
+      lbl.className = 'block p-3.5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 text-center cursor-pointer text-xs text-slate-500 dark:text-slate-400 hover:border-cyan-500 transition';
+      lbl.innerHTML = 'Fotoğraf, PDF veya belge yüklemek için tıklayın <input type="file" multiple class="hidden" />';
+      lbl.querySelector('input').onchange = e => {
+        Array.from(e.target.files).forEach(f => {
+          if (f.size > 2.5 * 1024 * 1024) showToast(`${f.name} büyük (>2.5MB) — senkronizasyonu yavaşlatabilir.`, 'warning');
+          const r = new FileReader();
+          r.onload = ev => {
+            block.files.push({ id: uid(), name: f.name, size: f.size, type: f.type, dataUrl: ev.target.result });
+            saveAllData(true);
+            renderEditorBlocks();
+            lucide.createIcons();
+          };
+          r.readAsDataURL(f);
+        });
+      };
+      container.appendChild(lbl);
+
+      if (block.files?.length) {
+        const g = document.createElement('div');
+        g.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5';
+        block.files.forEach((f, fi) => {
+          const isImg = (f.type || '').startsWith('image/');
+          const d = document.createElement('div');
+          d.className = 'flex items-center gap-2 p-2 rounded-xl border border-surface-borderLight dark:border-surface-borderDark bg-slate-50 dark:bg-[#10141b]';
+          d.innerHTML = isImg
+            ? `<img src="${f.dataUrl}" alt="${esc(f.name)}" class="w-11 h-11 rounded-lg object-cover cursor-zoom-in shrink-0" onclick="openLightbox('${f.dataUrl}')" /><div class="flex-1 min-w-0"><p class="text-xs font-medium truncate">${esc(f.name)}</p><p class="text-[10px] text-slate-400">${Math.max(1, Math.round(f.size / 1024))} KB</p></div><a href="${f.dataUrl}" download="${esc(f.name)}" class="text-cyan-500 p-1"><i data-lucide="download" class="w-3.5 h-3.5"></i></a><button type="button" class="del text-rose-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
+            : `<i data-lucide="file-text" class="w-5 h-5 text-cyan-500 shrink-0"></i><div class="flex-1 min-w-0"><p class="text-xs font-medium truncate">${esc(f.name)}</p><p class="text-[10px] text-slate-400">${Math.max(1, Math.round(f.size / 1024))} KB</p></div><a href="${f.dataUrl}" download="${esc(f.name)}" class="text-cyan-500 p-1"><i data-lucide="download" class="w-3.5 h-3.5"></i></a><button type="button" class="del text-rose-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`;
+          d.querySelector('.del').onclick = () => { block.files.splice(fi, 1); saveAllData(true); renderEditorBlocks(); lucide.createIcons(); };
+          g.appendChild(d);
+        });
+        container.appendChild(g);
+      }
+    }
+
+    /* =========================================================================
+       9. ŞABLON İŞLEMLERİ
+       ========================================================================= */
+    function createNoteFromTemplate(tplId) {
+      const tpl = [...BUILTIN_TEMPLATES, ...customTemplates].find(t => t.id === tplId);
+      if (!tpl) return;
+      const clonedBlocks = JSON.parse(JSON.stringify(tpl.blocks || [])).map(b => {
+        b.id = uid();
+        if (b.items) b.items = b.items.map(i => ({ ...i, id: uid() }));
+        return b;
+      });
+      const newNote = {
+        id: uid(),
+        title: tpl.name,
+        createdDate: getTodayStr(),
+        targetDate: state.view === 'calendar' ? state.selectedDate : getTodayStr(),
+        completed: false,
+        completedDate: null,
+        priority: normalizePriority(tpl.priority),
+        pinned: false,
+        tags: [...(tpl.tags || [])],
+        alarmAt: '',
+        alarmTriggered: false,
+        blocks: clonedBlocks
+      };
+      notes.unshift(newNote);
+      saveAllData(true);
+      if (state.view === 'templates') state.view = 'today';
+      renderAll();
+      openEditor(newNote.id);
+      showToast(`"${tpl.name}" şablonundan yeni not açıldı`, 'success');
+    }
+
+    function saveCurrentNoteAsTemplate() {
+      if (!editingNote) return;
+      const tpl = {
+        id: 'ctpl_' + uid(),
+        isCustom: true,
+        name: editingNote.title || 'Özel Şablon',
+        desc: `${(editingNote.blocks || []).length} bloklu özel kullanıcı şablonu`,
+        icon: 'bookmark',
+        color: 'text-amber-500',
+        tags: [...(editingNote.tags || [])],
+        priority: normalizePriority(editingNote.priority),
+        blocks: JSON.parse(JSON.stringify(editingNote.blocks || []))
+      };
+      customTemplates.push(tpl);
+      saveAllData(true);
+      renderSidebar();
+      showToast('Not özel şablon olarak kaydedildi!', 'success');
+    }
+
+    function deleteCustomTemplate(id) {
+      openConfirmModal('Şablonu Sil', 'Bu özel şablon kalıcı olarak silinecek. Onaylıyor musunuz?', () => {
+        customTemplates = customTemplates.filter(t => t.id !== id);
+        saveAllData(true);
+        renderAll();
+        showToast('Özel şablon silindi', 'warning');
+      });
+    }
+
+    /* =========================================================================
+       10. PDF RAPOR ÇIKTISI (html2pdf.js + A4 ÖNİZLEME)
+       ========================================================================= */
+    function openPdfPreview(noteId) {
+      const note = notes.find(n => n.id === noteId);
+      if (!note) return;
+      currentPdfNoteId = noteId;
+      const area = document.getElementById('pdfPrintableArea');
+      const prioLbl = { high: 'YÜKSEK', medium: 'ORTA', low: 'DÜŞÜK' };
+      const statusText = note.completed
+        ? `Tamamlandı (${formatTRShort(note.completedDate || note.targetDate)})`
+        : (isRolledOver(note, getTodayStr()) ? `Devrediyor (${diffDays(note.targetDate, getTodayStr())} gün)` : 'Aktif');
+
+      const blocksHtml = (note.blocks || []).map(b => {
+        if (b.type === 'text') return `<div class="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">${esc(b.content)}</div>`;
+        if (b.type === 'checklist') {
+          const done = b.items.filter(i => i.done).length;
+          const pct = b.items.length ? Math.round((done / b.items.length) * 100) : 0;
+          return `<div class="space-y-1.5 border border-slate-200 rounded-lg p-3">
+            <div class="flex justify-between text-[11px] font-mono uppercase text-slate-500 font-bold mb-1"><span>Yapılacaklar Listesi</span><span>${done}/${b.items.length} (%${pct})</span></div>
+            ${b.items.map(i => `<div class="text-xs flex items-center gap-2"><span class="font-mono font-bold ${i.done ? 'text-emerald-600' : 'text-slate-400'}">${i.done ? '[✓]' : '[ ]'}</span><span class="${i.done ? 'line-through text-slate-400' : ''}">${esc(i.text)}</span></div>`).join('')}
+          </div>`;
+        }
+        if (b.type === 'latex') {
+          let lx = esc(b.content);
+          try { if (window.katex) lx = katex.renderToString(b.content, { throwOnError: false, displayMode: true }); } catch (e) {}
+          return `<div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center">${lx}</div>`;
+        }
+        if (b.type === 'calc') {
+          const lines = (b.content || '').split('\n');
+          const res = evaluateCalcBlock(b.content);
+          return `<div class="border border-slate-200 rounded-lg overflow-hidden font-mono text-xs">
+            <div class="bg-slate-100 px-3 py-1 text-[10px] uppercase font-bold text-slate-600">Hesaplama Bloğu</div>
+            <div class="p-3 space-y-1">${lines.map((l, i) => `<div class="flex justify-between"><span>${esc(l)}</span><span class="font-bold text-slate-900">${esc(res[i]?.text || '')}</span></div>`).join('')}</div>
+          </div>`;
+        }
+        if (b.type === 'table') {
+          return `<table class="w-full text-xs font-mono border-collapse border border-slate-300">
+            ${b.rows.map((r, ri) => `<tr class="${ri === 0 ? 'bg-slate-100 font-bold' : ''}">${r.map(c => `<td class="border border-slate-300 px-2.5 py-1.5">${esc(c)}</td>`).join('')}</tr>`).join('')}
+          </table>`;
+        }
+        if (b.type === 'sketch' && b.dataUrl) {
+          return `<div class="border border-slate-200 rounded-lg p-2"><p class="text-[10px] font-mono uppercase text-slate-400 mb-1">Teknik Kroki</p><img src="${b.dataUrl}" class="max-w-full h-auto mx-auto" /></div>`;
+        }
+        if (b.type === 'files' && b.files?.length) {
+          return `<div class="space-y-2">${b.files.map(f => (f.type || '').startsWith('image/') ? `<img src="${f.dataUrl}" class="max-w-full max-h-64 rounded border border-slate-200" />` : `<div class="text-xs font-mono text-slate-600">Ek Dosya: ${esc(f.name)}</div>`).join('')}</div>`;
+        }
+        return '';
+      }).join('');
+
+      area.innerHTML = `
+        <div class="border-b-2 border-slate-900 pb-4 flex justify-between items-start gap-4">
+          <div>
+            <p class="text-[10px] font-mono uppercase tracking-widest text-slate-500">NotPaneli Pro — Teknik & Saha Raporu</p>
+            <h1 class="text-2xl font-bold text-slate-900 mt-1">${esc(note.title || 'Başlıksız Not')}</h1>
+            <div class="flex flex-wrap gap-2 mt-2 text-xs font-mono text-slate-600">
+              <span>Tarih: <strong>${formatTRLong(note.targetDate)}</strong></span>
+              <span>| Öncelik: <strong>${prioLbl[normalizePriority(note.priority)]}</strong></span>
+              <span>| Durum: <strong>${statusText}</strong></span>
+            </div>
+          </div>
+          <div class="text-right text-[10px] font-mono text-slate-400 shrink-0">
+            <div>Rapor Tarihi</div>
+            <div>${formatTRShort(getTodayStr())}</div>
+          </div>
+        </div>
+        ${note.tags?.length ? `<div class="flex flex-wrap gap-1.5 text-[11px] font-mono text-slate-600">${note.tags.map(t => `<span class="px-2 py-0.5 bg-slate-100 rounded">#${esc(t)}</span>`).join('')}</div>` : ''}
+        <div class="space-y-4 pt-1">${blocksHtml}</div>
+      `;
+      document.getElementById('pdfModal').classList.replace('hidden', 'flex');
+      lucide.createIcons();
+    }
+
+    function closePdfModal() { document.getElementById('pdfModal').classList.replace('flex', 'hidden'); }
+
+    function downloadPdfFile() {
+      const note = notes.find(n => n.id === currentPdfNoteId);
+      const filename = ((note?.title || 'notpaneli-rapor').replace(/[^a-zA-Z0-9ğüşıöçĞÜŞİÖÇ _-]/g, '').trim() || 'rapor') + '.pdf';
+      const el = document.getElementById('pdfPrintableArea');
+      if (typeof html2pdf === 'undefined') {
+        window.print();
+        return;
+      }
+      showToast('PDF raporu hazırlanıyor...', 'info');
+      html2pdf().set({
+        margin: 10,
+        filename,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(el).save().then(() => showToast('PDF başarıyla indirildi!', 'success'));
+    }
+
+    /* =========================================================================
+       11. ALARM MOTORU (WEB AUDIO API)
+       ========================================================================= */
+    function playAlertChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [587.33, 880, 587.33, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.16);
+          g.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.16);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.42);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.16);
+          osc.stop(ctx.currentTime + i * 0.16 + 0.44);
+        });
+      } catch (e) {}
+    }
+
+    function checkAlarms() {
+      if (!document.getElementById('lockScreen').classList.contains('hidden')) return;
+      const now = new Date();
+      for (const n of notes) {
+        if (!n.completed && n.alarmAt && !n.alarmTriggered) {
+          const t = new Date(n.alarmAt);
+          if (!isNaN(t.getTime()) && t <= now) {
+            n.alarmTriggered = true;
+            saveAllData(true);
+            activeAlarmNoteId = n.id;
+            document.getElementById('alarmModalTitle').textContent = n.title || 'Hatırlatıcı';
+            const firstTxt = (n.blocks || []).find(b => b.type === 'text')?.content || `Hedef Tarih: ${formatTRShort(n.targetDate)}`;
+            document.getElementById('alarmModalSummary').textContent = firstTxt;
+            document.getElementById('alarmModal').classList.replace('hidden', 'flex');
+            playAlertChime();
+            lucide.createIcons();
+            break;
+          }
+        }
+      }
+    }
+
+    function snoozeAlarm(mins) {
+      const n = notes.find(x => x.id === activeAlarmNoteId);
+      if (n) {
+        const d = new Date(Date.now() + mins * 60000);
+        n.alarmAt = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        n.alarmTriggered = false;
+        saveAllData(true);
+        renderAll();
+        showToast(`Alarm ${mins} dakika ertelendi`, 'info');
+      }
+      closeAlarmModal();
+    }
+    function openAlarmNote() { const id = activeAlarmNoteId; closeAlarmModal(); if (id) openEditor(id); }
+    function closeAlarmModal() { document.getElementById('alarmModal').classList.replace('flex', 'hidden'); activeAlarmNoteId = null; }
+
+    /* =========================================================================
+       12. GENEL KONTROLLER, ÇEKMECELER, TEMA VE JSON YEDEKLEME
+       ========================================================================= */
+    function setView(v) {
+      state.view = v;
+      if (v === 'today') state.selectedDate = getTodayStr();
+      closeAllDrawers();
+      renderAll();
+    }
+    function changeCalendarMonth(delta) {
+      state.calendarMonth += delta;
+      if (state.calendarMonth < 0) { state.calendarMonth = 11; state.calendarYear--; }
+      else if (state.calendarMonth > 11) { state.calendarMonth = 0; state.calendarYear++; }
+      renderBigCalendar();
+    }
+    function jumpCalendarToToday() {
+      const d = new Date();
+      state.calendarYear = d.getFullYear();
+      state.calendarMonth = d.getMonth();
+      state.selectedDate = getTodayStr();
+      renderAll();
+    }
+    function clearTagFilter() { state.selectedTag = null; renderAll(); }
+    function handleSearch(v) {
+      state.searchQuery = v;
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !v);
+      renderNotesArea();
+      lucide.createIcons();
+    }
+    function clearSearch() { document.getElementById('searchInput').value = ''; handleSearch(''); }
+    function handlePriorityFilter(v) { state.priorityFilter = v; renderNotesArea(); lucide.createIcons(); }
+
+    function toggleNoteComplete(id) {
+      const n = notes.find(x => x.id === id);
+      if (!n) return;
+      n.completed = !n.completed;
+      n.completedDate = n.completed ? getTodayStr() : null;
+      saveAllData(true);
+      renderAll();
+      showToast(n.completed ? 'Not tamamlandı ve bu günde arşivlendi ✓' : 'Not tekrar aktif edildi', n.completed ? 'success' : 'info');
+    }
+    function toggleNotePin(id) {
+      const n = notes.find(x => x.id === id);
+      if (n) { n.pinned = !n.pinned; saveAllData(true); renderAll(); }
+    }
+    function deleteNoteById(id) {
+      openConfirmModal('Notu Sil', 'Bu not kalıcı olarak silinecek. Onaylıyor musunuz?', () => {
+        notes = notes.filter(n => n.id !== id);
+        saveAllData(true);
+        renderAll();
+        showToast('Not silindi', 'warning');
+      });
+    }
+    function confirmDeleteCurrentNote() {
+      if (!editingNote) return;
+      const id = editingNote.id;
+      openConfirmModal('Notu Sil', 'Bu not kalıcı olarak silinecek. Onaylıyor musunuz?', () => {
+        notes = notes.filter(n => n.id !== id);
+        saveAllData(true);
+        closeEditor();
+        showToast('Not silindi', 'warning');
+      });
+    }
+
+    function toggleLeftSidebar() {
+      const left = document.getElementById('leftSidebar');
+      const right = document.getElementById('calcPanel');
+      const overlay = document.getElementById('mobileOverlay');
+      const opening = left.classList.contains('-translate-x-full');
+      left.classList.toggle('-translate-x-full', !opening);
+      if (opening) right.classList.add('translate-x-full');
+      overlay.classList.toggle('hidden', !opening);
+    }
+
+    function toggleCalcPanel(force) {
+      const panel = document.getElementById('calcPanel');
+      const left = document.getElementById('leftSidebar');
+      const overlay = document.getElementById('mobileOverlay');
+      if (window.innerWidth >= 1024) {
+        const shouldShow = typeof force === 'boolean' ? force : panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !shouldShow);
+      } else {
+        const isClosed = panel.classList.contains('translate-x-full');
+        const opening = typeof force === 'boolean' ? force : isClosed;
+        panel.classList.toggle('translate-x-full', !opening);
+        if (opening) left.classList.add('-translate-x-full');
+        overlay.classList.toggle('hidden', !opening);
+      }
+    }
+
+    function closeAllDrawers() {
+      document.getElementById('leftSidebar').classList.add('-translate-x-full');
+      document.getElementById('calcPanel').classList.add('translate-x-full');
+      document.getElementById('mobileOverlay').classList.add('hidden');
+    }
+
+    function openLightbox(src) { document.getElementById('lightboxImg').src = src; document.getElementById('lightboxModal').classList.replace('hidden', 'flex'); }
+    function closeLightbox() { document.getElementById('lightboxModal').classList.replace('flex', 'hidden'); }
+
+    function applyTheme(mode) {
+      document.documentElement.classList.toggle('dark', mode === 'dark');
+      document.getElementById('themeLabel').textContent = mode === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+      document.getElementById('themeIcon').setAttribute('data-lucide', mode === 'dark' ? 'sun' : 'moon');
+      localStorage.setItem(THEME_KEY, mode);
+      lucide.createIcons();
+    }
+    function toggleTheme() { applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark'); }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), notes, templates: customTemplates }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `notpaneli-pro-yedek-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON yedeği indirildi!', 'success');
+    }
+
+    function importBackup(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const p = JSON.parse(ev.target.result);
+          const list = Array.isArray(p) ? p : p.notes;
+          if (!Array.isArray(list)) throw new Error();
+          openConfirmModal('Yedeği Yükle', `${list.length} not içe aktarılacak ve mevcut verilerin yerini alacak. Devam edilsin mi?`, () => {
+            notes = normalizeNotesList(list);
+            const tpls = p.templates || p.customTemplates;
+            if (Array.isArray(tpls)) customTemplates = tpls;
+            saveAllData(true);
+            renderAll();
+            showToast('Yedek başarıyla yüklendi!', 'success');
+          });
+        } catch (err) {
+          showToast('Geçersiz JSON yedek dosyası!', 'error');
+        }
+      };
+      r.readAsText(f);
+      e.target.value = '';
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeLightbox();
+        closePdfModal();
+        closeConfirmModal(false);
+        if (editingNote) closeEditor();
+      }
+    });
+
+    /* =========================================================================
+       13. BAŞLATMA
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+
+      // Sağ hesaplama motorunu başlat
+      switchCalcTab('units');
+      onUnitCategoryChange();
+      switchPipeSubMode('velocity');
+      switchHydSubMode('pump');
+
+      // Canlı saat & alarm döngüsü
+      document.getElementById('liveClock').textContent = nowTimeHMS();
+      setInterval(() => {
+        document.getElementById('liveClock').textContent = nowTimeHMS();
+      }, 1000);
+      setInterval(checkAlarms, 5000);
+
+      // Bulut / Yerel başlatma
+      initAppAuthAndData();
+      setTimeout(() => { renderNotesArea(); lucide.createIcons(); }, 450);
+    });
+  </script>
+</body>
+</html>
